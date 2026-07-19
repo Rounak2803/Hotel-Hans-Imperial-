@@ -1,0 +1,363 @@
+/**
+ * HOTELPRO UNIFIED DATABASE AND STATE MANAGEMENT
+ */
+
+// Default Seed Data
+const DEFAULT_USERS = [
+  { username: 'admin', password: '123', role: 'admin', name: 'System Admin' },
+  { username: 'manager', password: '123', role: 'manager', name: 'Duty Manager' },
+  { username: 'cashier', password: '123', role: 'cashier', name: 'Cashier Head' },
+  { username: 'kitchen', password: '123', role: 'kitchen', name: 'Head Chef' }
+];
+
+const DEFAULT_PRODUCTS = [
+  // --- Food Items (isBar: false) ---
+  // Rice
+  { id: '1001', name: 'Jeera Rice (Full)', category: 'Rice', price: 120, emoji: '🍚', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1002', name: 'Jeera Rice (Half)', category: 'Rice', price: 60, emoji: '🍚', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1003', name: 'Plain Rice (Full)', category: 'Rice', price: 90, emoji: '🍚', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1004', name: 'Plain Rice (Half)', category: 'Rice', price: 50, emoji: '🍚', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1005', name: 'Masala Rice (Full)', category: 'Rice', price: 150, emoji: '🍛', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1006', name: 'Masala Rice (Half)', category: 'Rice', price: 80, emoji: '🍛', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1007', name: 'Veg Biryani (Full)', category: 'Rice', price: 150, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1008', name: 'Veg Biryani (Half)', category: 'Rice', price: 80, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1009', name: 'Veg Pulao (Full)', category: 'Rice', price: 160, emoji: '🍛', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1010', name: 'Veg Pulao (Half)', category: 'Rice', price: 90, emoji: '🍛', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1011', name: 'Dal Khichdi (Full)', category: 'Rice', price: 140, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1012', name: 'Dal Khichdi (Half)', category: 'Rice', price: 70, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1013', name: 'Butter Dal Khichdi (Full)', category: 'Rice', price: 140, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1014', name: 'Butter Dal Khichdi (Half)', category: 'Rice', price: 70, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1015', name: 'Egg Biryani (Full)', category: 'Rice', price: 140, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1016', name: 'Egg Biryani (Half)', category: 'Rice', price: 70, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1017', name: 'Chicken Biryani (Full)', category: 'Rice', price: 150, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1018', name: 'Chicken Biryani (Half)', category: 'Rice', price: 80, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1019', name: 'Rajma Rice (Full)', category: 'Rice', price: 140, emoji: '🍛', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1020', name: 'Rajma Rice (Half)', category: 'Rice', price: 70, emoji: '🍛', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1021', name: 'Mutton Biryani (Full)', category: 'Rice', price: 250, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1022', name: 'Mutton Biryani (Half)', category: 'Rice', price: 130, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1023', name: 'Fish Biryani Katla', category: 'Rice', price: 180, emoji: '🍛', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1024', name: 'Paneer Fried Rice', category: 'Rice', price: 160, emoji: '🍛', isBar: false, stock: 100, unit: 'Portion' },
+
+  // Roti
+  { id: '1025', name: 'Bajri Bhakri', category: 'Roti', price: 20, emoji: '🫓', isBar: false, stock: 150, unit: 'Piece' },
+  { id: '1026', name: 'Jowar Bhakri', category: 'Roti', price: 20, emoji: '🫓', isBar: false, stock: 150, unit: 'Piece' },
+  { id: '1027', name: 'Chapati', category: 'Roti', price: 15, emoji: '🫓', isBar: false, stock: 200, unit: 'Piece' },
+  { id: '1028', name: 'Phulka', category: 'Roti', price: 20, emoji: '🫓', isBar: false, stock: 150, unit: 'Piece' },
+  { id: '1029', name: 'Paratha Fry', category: 'Roti', price: 30, emoji: '🫓', isBar: false, stock: 100, unit: 'Piece' },
+  { id: '1030', name: 'Tawa Paratha', category: 'Roti', price: 25, emoji: '🫓', isBar: false, stock: 100, unit: 'Piece' },
+  { id: '1031', name: 'Garlic Roti', category: 'Roti', price: 20, emoji: '🫓', isBar: false, stock: 120, unit: 'Piece' },
+  { id: '1032', name: 'Tandoor Paratha', category: 'Roti', price: 20, emoji: '🫓', isBar: false, stock: 100, unit: 'Piece' },
+  { id: '1033', name: 'Lachha Paratha', category: 'Roti', price: 25, emoji: '🫓', isBar: false, stock: 100, unit: 'Piece' },
+  { id: '1034', name: 'Tandoor Roti Butter', category: 'Roti', price: 20, emoji: '🫓', isBar: false, stock: 150, unit: 'Piece' },
+  { id: '1035', name: 'Tandoor Roti', category: 'Roti', price: 12, emoji: '🫓', isBar: false, stock: 180, unit: 'Piece' },
+  { id: '1036', name: 'Butter Chapati', category: 'Roti', price: 20, emoji: '🫓', isBar: false, stock: 200, unit: 'Piece' },
+  { id: '1037', name: 'Aloo Paratha', category: 'Roti', price: 80, emoji: '🫓', isBar: false, stock: 80, unit: 'Piece' },
+  { id: '1038', name: 'Gobi Paratha', category: 'Roti', price: 80, emoji: '🫓', isBar: false, stock: 80, unit: 'Piece' },
+
+  // Non-Veg Starter
+  { id: '1039', name: 'Chicken Kentucky', category: 'Non-Veg Starter', price: 150, emoji: '🍗', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1040', name: 'Chicken Chatpata', category: 'Non-Veg', price: 160, emoji: '🍗', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1041', name: 'Chicken Fry', category: 'Non-Veg', price: 150, emoji: '🍗', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1042', name: 'Tandoori Chicken', category: 'Non-Veg Starter', price: 800, emoji: '🍗', isBar: false, stock: 50, unit: 'Portion' },
+  { id: '1043', name: 'Dum Murgh', category: 'Non-Veg', price: 800, emoji: '🍗', isBar: false, stock: 50, unit: 'Portion' },
+  { id: '1044', name: 'Chicken Chilli', category: 'Non-Veg Starter', price: 160, emoji: '🍗', isBar: false, stock: 85, unit: 'Portion' },
+  { id: '1045', name: 'Chicken Lollipop', category: 'Non-Veg Starter', price: 160, emoji: '🍗', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1046', name: 'Chicken Kabab', category: 'Non-Veg Starter', price: 160, emoji: '🍢', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1047', name: 'Chicken Seekh Kabab', category: 'Non-Veg Starter', price: 160, emoji: '🍢', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1048', name: 'Chicken Thecha', category: 'Non-Veg Starter', price: 170, emoji: '🍗', isBar: false, stock: 75, unit: 'Portion' },
+  { id: '1049', name: 'Mutton Kentucky', category: 'Non-Veg Starter', price: 250, emoji: '🥩', isBar: false, stock: 60, unit: 'Portion' },
+  { id: '1050', name: 'Mutton Fry', category: 'Non-Veg', price: 250, emoji: '🥩', isBar: false, stock: 65, unit: 'Portion' },
+  { id: '1051', name: 'Mutton Kabab', category: 'Non-Veg Starter', price: 250, emoji: '🍢', isBar: false, stock: 70, unit: 'Portion' },
+  { id: '1052', name: 'Mutton Roast', category: 'Non-Veg', price: 250, emoji: '🥩', isBar: false, stock: 70, unit: 'Portion' },
+  { id: '1053', name: 'Mutton Chilli', category: 'Non-Veg Starter', price: 260, emoji: '🥩', isBar: false, stock: 60, unit: 'Portion' },
+  { id: '1054', name: 'Mutton Thecha', category: 'Non-Veg Starter', price: 250, emoji: '🥩', isBar: false, stock: 65, unit: 'Portion' },
+  { id: '1055', name: 'Mutton Korma', category: 'Non-Veg', price: 280, emoji: '🍛', isBar: false, stock: 50, unit: 'Portion' },
+  { id: '1056', name: 'Mutton Dikka', category: 'Non-Veg Starter', price: 260, emoji: '🍢', isBar: false, stock: 55, unit: 'Portion' },
+  { id: '1057', name: 'Mutton Katki', category: 'Non-Veg', price: 250, emoji: '🥩', isBar: false, stock: 60, unit: 'Portion' },
+  { id: '1058', name: 'Mutton Soup', category: 'Non-Veg', price: 100, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1059', name: 'Chicken Soup', category: 'Non-Veg', price: 80, emoji: '🥣', isBar: false, stock: 120, unit: 'Portion' },
+  { id: '1060', name: 'Fish Soup', category: 'Non-Veg', price: 80, emoji: '🥣', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1061', name: 'Chicken Pahadi Kabab', category: 'Non-Veg Starter', price: 150, emoji: '🍢', isBar: false, stock: 75, unit: 'Portion' },
+
+  // Veg Starter
+  { id: '1062', name: 'Masala Papad', category: 'Veg Starter', price: 30, emoji: '🫓', isBar: false, stock: 150, unit: 'Piece' },
+  { id: '1063', name: 'Fry Papad', category: 'Veg Starter', price: 25, emoji: '🫓', isBar: false, stock: 150, unit: 'Piece' },
+  { id: '1064', name: 'Roast Papad', category: 'Veg Starter', price: 20, emoji: '🫓', isBar: false, stock: 150, unit: 'Piece' },
+  { id: '1065', name: 'Nagli Papad', category: 'Veg Starter', price: 30, emoji: '🫓', isBar: false, stock: 120, unit: 'Piece' },
+  { id: '1066', name: 'Veg Manchurian Dry', category: 'Veg Starter', price: 120, emoji: '🥦', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1067', name: 'Gobi Manchurian', category: 'Veg Starter', price: 120, emoji: '🥦', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1068', name: 'Chana Fry', category: 'Veg Starter', price: 100, emoji: '🍢', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1069', name: 'Chana Kentucky', category: 'Veg Starter', price: 100, emoji: '🍢', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1070', name: 'Garlic Chana', category: 'Veg Starter', price: 120, emoji: '🍢', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1071', name: 'Matki Fry', category: 'Veg Starter', price: 100, emoji: '🥦', isBar: false, stock: 85, unit: 'Portion' },
+  { id: '1072', name: 'Lasun Fry', category: 'Veg Starter', price: 100, emoji: '🧄', isBar: false, stock: 95, unit: 'Portion' },
+  { id: '1073', name: 'Matki Pakoda', category: 'Veg Starter', price: 100, emoji: '🍟', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1074', name: 'Gobi Pakoda', category: 'Veg Starter', price: 100, emoji: '🍟', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1075', name: 'Kanda Pakoda', category: 'Veg Starter', price: 100, emoji: '🍟', isBar: false, stock: 110, unit: 'Portion' },
+  { id: '1076', name: 'Boiled Peanuts', category: 'Veg Starter', price: 50, emoji: '🥜', isBar: false, stock: 150, unit: 'Portion' },
+  { id: '1077', name: 'Soyabean Chilli', category: 'Veg Starter', price: 120, emoji: '🥦', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1078', name: 'Gobi Chilli', category: 'Veg Starter', price: 120, emoji: '🥦', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1079', name: 'Soyabean Kentucky', category: 'Veg Starter', price: 100, emoji: '🍢', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1080', name: 'Soyabean Fry', category: 'Veg Starter', price: 100, emoji: '🍢', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1081', name: 'Shevga Kentucky', category: 'Veg Starter', price: 100, emoji: '🍢', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1082', name: 'Shevga Fry', category: 'Veg Starter', price: 100, emoji: '🍢', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1083', name: 'Veg Manchow Soup', category: 'Veg Starter', price: 120, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1084', name: 'Tomato Soup', category: 'Veg Starter', price: 120, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1085', name: 'Veg Corn Soup', category: 'Veg Starter', price: 120, emoji: '🥣', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1086', name: 'Shevga Soup', category: 'Veg Starter', price: 100, emoji: '🥣', isBar: false, stock: 95, unit: 'Portion' },
+  { id: '1087', name: 'Veg Soup Mix', category: 'Veg Starter', price: 120, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1088', name: 'Hot & Sour Soup', category: 'Veg Starter', price: 130, emoji: '🥣', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1089', name: 'Veg Hakka Noodle', category: 'Veg Starter', price: 120, emoji: '🍝', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1090', name: 'Finger Chips', category: 'Veg Starter', price: 100, emoji: '🍟', isBar: false, stock: 120, unit: 'Portion' },
+  { id: '1091', name: 'Paneer Pakoda', category: 'Veg Starter', price: 160, emoji: '🍟', isBar: false, stock: 75, unit: 'Portion' },
+  { id: '1092', name: 'Masala Peanuts', category: 'Veg Starter', price: 50, emoji: '🥜', isBar: false, stock: 150, unit: 'Portion' },
+  { id: '1093', name: 'Hara Bhara Kabab', category: 'Veg Starter', price: 150, emoji: '🍢', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1094', name: 'Paneer Chilli', category: 'Veg Starter', price: 150, emoji: '🍢', isBar: false, stock: 85, unit: 'Portion' },
+  { id: '1095', name: 'Paneer Kentucky', category: 'Veg Starter', price: 150, emoji: '🍢', isBar: false, stock: 80, unit: 'Portion' },
+
+  // Veg Main Course
+  { id: '1096', name: 'Tawa Besan', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1097', name: 'Shengdana Besan', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1098', name: 'Shingori Amti', category: 'Veg', price: 140, emoji: '🥣', isBar: false, stock: 70, unit: 'Portion' },
+  { id: '1099', name: 'Paneer Kali Mirchi', category: 'Veg', price: 150, emoji: '🍲', isBar: false, stock: 75, unit: 'Portion' },
+  { id: '1100', name: 'Veg Manchurian (Main)', category: 'Veg', price: 140, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1101', name: 'Mix Veg', category: 'Veg', price: 140, emoji: '🍲', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1102', name: 'Palak Paneer', category: 'Veg', price: 140, emoji: '🍲', isBar: false, stock: 85, unit: 'Portion' },
+  { id: '1103', name: 'Paneer Masala', category: 'Veg', price: 150, emoji: '🍲', isBar: false, stock: 95, unit: 'Portion' },
+  { id: '1104', name: 'Paneer Tikka Masala', category: 'Veg', price: 160, emoji: '🍲', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1105', name: 'Paneer Pasanda', category: 'Veg', price: 250, emoji: '🍲', isBar: false, stock: 50, unit: 'Portion' },
+  { id: '1106', name: 'Shahi Paneer', category: 'Veg', price: 160, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1107', name: 'Paneer Kofta', category: 'Veg', price: 160, emoji: '🍲', isBar: false, stock: 75, unit: 'Portion' },
+  { id: '1108', name: 'Malai Kofta', category: 'Veg', price: 160, emoji: '🍲', isBar: false, stock: 75, unit: 'Portion' },
+  { id: '1109', name: 'Paneer Angara', category: 'Veg', price: 200, emoji: '🍲', isBar: false, stock: 70, unit: 'Portion' },
+  { id: '1110', name: 'Paneer Hariyali (Main)', category: 'Veg', price: 200, emoji: '🍲', isBar: false, stock: 70, unit: 'Portion' },
+  { id: '1111', name: 'Paneer Maratha', category: 'Veg', price: 200, emoji: '🍲', isBar: false, stock: 75, unit: 'Portion' },
+  { id: '1112', name: 'Veg Maratha', category: 'Veg', price: 200, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1113', name: 'Paneer Hyderabadi', category: 'Veg', price: 200, emoji: '🍲', isBar: false, stock: 70, unit: 'Portion' },
+  { id: '1114', name: 'Veg Tiranga', category: 'Veg', price: 180, emoji: '🍲', isBar: false, stock: 60, unit: 'Portion' },
+  { id: '1115', name: 'Paneer Lababdar', category: 'Veg', price: 200, emoji: '🍲', isBar: false, stock: 70, unit: 'Portion' },
+  { id: '1116', name: 'Malai Paneer', category: 'Veg', price: 160, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1117', name: 'Paneer Kolhapuri', category: 'Veg', price: 180, emoji: '🍲', isBar: false, stock: 85, unit: 'Portion' },
+  { id: '1118', name: 'Kaju Curry', category: 'Veg', price: 150, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1119', name: 'Kaju Masala', category: 'Veg', price: 150, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1120', name: 'Kaju Paneer Mix Masala', category: 'Veg', price: 170, emoji: '🍲', isBar: false, stock: 75, unit: 'Portion' },
+  { id: '1121', name: 'Veg Bhuna', category: 'Veg', price: 180, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1122', name: 'Mushroom Kadai', category: 'Veg', price: 200, emoji: '🍲', isBar: false, stock: 65, unit: 'Portion' },
+  { id: '1123', name: 'Mushroom Curry', category: 'Veg', price: 150, emoji: '🍲', isBar: false, stock: 70, unit: 'Portion' },
+  { id: '1124', name: 'Mushroom Masala', category: 'Veg', price: 150, emoji: '🍲', isBar: false, stock: 70, unit: 'Portion' },
+  { id: '1125', name: 'Shev Bhaji', category: 'Veg', price: 100, emoji: '🍲', isBar: false, stock: 120, unit: 'Portion' },
+  { id: '1126', name: 'Dal Fry', category: 'Veg', price: 100, emoji: '🥣', isBar: false, stock: 150, unit: 'Portion' },
+  { id: '1127', name: 'Dal Tadka', category: 'Veg', price: 120, emoji: '🥣', isBar: false, stock: 150, unit: 'Portion' },
+  { id: '1128', name: 'Shahi Dal Fry', category: 'Veg', price: 140, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1129', name: 'Butter Dal Fry', category: 'Veg', price: 140, emoji: '🥣', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1130', name: 'Dal Makhani', category: 'Veg', price: 140, emoji: '🥣', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1131', name: 'Shev Tomato', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1132', name: 'Dudh Shev Bhaji', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1133', name: 'Baingan Masala', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1134', name: 'Baingan Fry', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1135', name: 'Baingan Bharta', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 85, unit: 'Portion' },
+  { id: '1136', name: 'Aloo Matar', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1137', name: 'Aloo Bhaji', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 110, unit: 'Portion' },
+  { id: '1138', name: 'Dum Aloo', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1139', name: 'Aloo Thecha', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 75, unit: 'Portion' },
+  { id: '1140', name: 'Shevga Masala', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1141', name: 'Shevga Fry', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1142', name: 'Shevga Mix', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 90, unit: 'Portion' },
+  { id: '1143', name: 'Shevga Kolhapuri', category: 'Veg', price: 130, emoji: '🍲', isBar: false, stock: 85, unit: 'Portion' },
+  { id: '1144', name: 'Green Peas Masala', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1145', name: 'Chana Masala', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1146', name: 'Aloo Palak', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 95, unit: 'Portion' },
+  { id: '1147', name: 'Plain Palak', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 95, unit: 'Portion' },
+  { id: '1148', name: 'Gobi Masala', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1149', name: 'Aloo Gobi Mix Masala', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1150', name: 'Bhendi Masala', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1151', name: 'Bhendi Fry', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 100, unit: 'Portion' },
+  { id: '1152', name: 'Methi Masala', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 110, unit: 'Portion' },
+  { id: '1153', name: 'Malai Methi', category: 'Veg', price: 140, emoji: '🍲', isBar: false, stock: 80, unit: 'Portion' },
+  { id: '1154', name: 'Lasun Methi', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 90, unit: 'Portion' },
+
+  // --- Bar Items (isBar: true) ---
+  { id: '201', name: 'Kingfisher Premium Beer', category: 'Beer', price: 180, emoji: '🍺', isBar: true, stock: 120, counterStock: 0, unit: 'Bottle' },
+  { id: '202', name: 'Old Monk Rum 30ml', category: 'Rum', price: 110, emoji: '🥃', isBar: true, stock: 90, counterStock: 0, unit: 'Peg' },
+  { id: '203', name: 'Royal Challenge Whisky 30ml', category: 'Whisky', price: 140, emoji: '🥃', isBar: true, stock: 75, counterStock: 0, unit: 'Peg' },
+  { id: '204', name: 'Smirnoff Vodka 30ml', category: 'Vodka', price: 150, emoji: '🍸', isBar: true, stock: 80, counterStock: 0, unit: 'Peg' },
+  { id: '205', name: 'Mojito Cocktail', category: 'Cocktail', price: 250, emoji: '🍹', isBar: true, stock: 50, counterStock: 0, unit: 'Glass' },
+  { id: '206', name: 'Teacher\'s Highland Cream 30ml', category: 'Whisky', price: 220, emoji: '🥃', isBar: true, stock: 45, counterStock: 0, unit: 'Peg' },
+  { id: '207', name: 'Budweiser Mild Beer', category: 'Beer', price: 210, emoji: '🍺', isBar: true, stock: 100, counterStock: 0, unit: 'Bottle' },
+  { id: '208', name: 'Red Wine (Sula) Glass', category: 'Wine', price: 280, emoji: '🍷', isBar: true, stock: 30, counterStock: 0, unit: 'Glass' }
+];
+
+const DEFAULT_TABLES = [
+  { id: 1, number: 'Table 1', capacity: 2, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 2, number: 'Table 2', capacity: 4, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 3, number: 'Table 3', capacity: 4, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 4, number: 'Table 4', capacity: 6, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 5, number: 'Table 5', capacity: 2, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 6, number: 'Table 6', capacity: 8, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 7, number: 'Table 7', capacity: 4, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 8, number: 'Table 8', capacity: 4, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 9, number: 'Table 9', capacity: 6, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 10, number: 'Table 10', capacity: 10, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 11, number: 'Table 11 (AC)', capacity: 4, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 12, number: 'Table 12 (AC)', capacity: 4, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 13, number: 'Table 13 (AC)', capacity: 6, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 14, number: 'Table 14 (AC)', capacity: 6, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 15, number: 'Table 15 (AC)', capacity: 12, status: 'available', waiter: '', time: '', amount: 0 },
+  { id: 16, number: 'Counter', capacity: 1, status: 'available', waiter: '', time: '', amount: 0 }
+];
+
+// Physical waiters list for assignment dropdown
+const PHYSICAL_WAITERS = ['Suresh', 'Ramu', 'Gopal', 'Naresh', 'Deepak'];
+
+// Helper to load/save database keys
+const db = {
+  get: (key, defaultVal) => {
+    try {
+      const val = localStorage.getItem(`hotelpro_${key}`);
+      return val ? JSON.parse(val) : defaultVal;
+    } catch (e) {
+      console.error('LocalStorage Read Error:', e);
+      return defaultVal;
+    }
+  },
+  set: (key, val) => {
+    try {
+      localStorage.setItem(`hotelpro_${key}`, JSON.stringify(val));
+      db.triggerBackup();
+    } catch (e) {
+      console.error('LocalStorage Write Error:', e);
+    }
+  },
+  triggerBackup: () => {
+    try {
+      const backupData = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('hotelpro_')) {
+          const cleanKey = key.replace('hotelpro_', '');
+          backupData[cleanKey] = JSON.parse(localStorage.getItem(key));
+        }
+      }
+      const backupPath = db.get('hotel_settings', {}).backupPath || '';
+      fetch(`/api/backup?path=${encodeURIComponent(backupPath)}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(backupData)
+      }).catch(err => console.warn('Backup failed:', err));
+    } catch (e) {
+      console.error('Backup error:', e);
+    }
+  }
+};
+
+// Initialize DB if empty or outdated
+const CURRENT_SEED_VERSION = 'v6';
+const isOldSeed = localStorage.getItem('hotelpro_seeded') && !localStorage.getItem(`hotelpro_seeded_${CURRENT_SEED_VERSION}`);
+
+if (!localStorage.getItem('hotelpro_seeded') || isOldSeed) {
+  if (isOldSeed) {
+    db.set('products', DEFAULT_PRODUCTS);
+    // Force updating tables to ensure Counter exists
+    const existingTables = db.get('tables', []);
+    if (!existingTables.some(t => t.number.toLowerCase() === 'counter')) {
+      existingTables.push({ id: 16, number: 'Counter', capacity: 1, status: 'available', waiter: '', time: '', amount: 0 });
+      db.set('tables', existingTables);
+    }
+  } else {
+    db.set('users', DEFAULT_USERS);
+    db.set('products', DEFAULT_PRODUCTS);
+    db.set('tables', DEFAULT_TABLES);
+    db.set('orders', []); // Completed/Invoiced Orders
+    db.set('active_orders', {}); // Ongoing orders by Table ID { tableId: { items: [], waiter: '', comments: '' } }
+    db.set('kots', []); // KOT list
+    db.set('inventory_logs', [
+      { id: 'L1001', date: '2026-06-12', name: 'Basmati Rice', qty: 100, price: 95, supplier: 'Anand Trader', type: 'in' },
+      { id: 'L1002', date: '2026-06-13', name: 'Refined Oil', qty: 50, price: 140, supplier: 'Ration Store', type: 'in' }
+    ]);
+    db.set('accounting', [
+      { id: 'T1001', date: '2026-06-14', description: 'Opening Cash Balance', type: 'credit', category: 'Capital', amount: 10000 },
+      { id: 'T1002', date: '2026-06-14', description: 'Bought Kitchen Supplies', type: 'debit', category: 'Kitchen Expense', amount: 2500 }
+    ]);
+    db.set('excise_closing', []);
+    db.set('seeded', true);
+  }
+  localStorage.setItem('hotelpro_seeded', 'true');
+  localStorage.setItem(`hotelpro_seeded_${CURRENT_SEED_VERSION}`, 'true');
+}
+
+// Make sure Counter table exists in the tables list
+const currentTables = db.get('tables', []);
+if (currentTables.length > 0 && !currentTables.some(t => t.number.toLowerCase() === 'counter')) {
+  const maxId = Math.max(...currentTables.map(t => t.id), 0);
+  currentTables.push({ id: maxId + 1, number: 'Counter', capacity: 1, status: 'available', waiter: '', time: '', amount: 0 });
+  db.set('tables', currentTables);
+}
+
+// Make sure all stock items have a counterStock value initialized
+const isStockItem = (item) => {
+  if (!item) return false;
+  return !!item.isBar || item.type === 'snacks' || item.type === 'dessert' || item.type === 'cold drinks' || item.type === 'tobacco';
+};
+
+const currentProducts = db.get('products', []);
+let updatedProducts = false;
+currentProducts.forEach(p => {
+  if (isStockItem(p) && p.counterStock === undefined) {
+    p.counterStock = 0;
+    updatedProducts = true;
+  }
+});
+if (updatedProducts) {
+  db.set('products', currentProducts);
+}
+
+// Ensure suppliers and supplier_logs are initialized
+const currentSuppliers = db.get('suppliers', null);
+if (!currentSuppliers) {
+  const defaultSuppliers = [
+    { id: 'SUP-001', name: 'Ramesh Distributors', contact: '9876543210', address: 'Main Bazar' },
+    { id: 'SUP-002', name: 'Sula Distributors', contact: '8765432109', address: 'Vineyard Rd' },
+    { id: 'SUP-003', name: 'Anand Trader', contact: '7654321098', address: 'Grain Market' }
+  ];
+  db.set('suppliers', defaultSuppliers);
+}
+
+const currentSupplierLogs = db.get('supplier_logs', null);
+if (!currentSupplierLogs) {
+  db.set('supplier_logs', []);
+}
+
+// Ensure hotel_settings is initialized with new name 'Hotel Hans Imperial & Bar'
+const currentSettings = db.get('hotel_settings', null);
+if (!currentSettings || currentSettings.hotelName === 'HotelPro Hotel & Bar') {
+  db.set('hotel_settings', {
+    hotelName: 'Hotel Hans Imperial & Bar',
+    address: 'Vadala Road, Dhangaon, Paithan',
+    gstin: '27AGRPP4249H1ZU',
+    phone: '7057514444',
+    serviceCharge: 5
+  });
+}
+
+// Global active app states
+const STATE = {
+  currentUser: db.get('session_user', null),
+  activeTab: db.get('state_activeTab', 'dashboard'),
+  selectedTableId: db.get('state_selectedTableId', null), // table currently loaded for active ordering
+  activeOrderItems: [],  // items for current billing panel scratchpad
+  billingSearchQuery: '',
+  billingSelectedCategory: 'All',
+  managerBillingSubTab: db.get('state_managerBillingSubTab', 'active'), // default sub-tab for manager billing: 'active' (orders) or 'new' (order taking)
+  activeWaiterName: '',
+  orderComment: '',
+  sidebarCollapsed: false,
+  lightMode: false,
+  reportDeptFilter: 'all'
+};
+
+// Expose globally
+window.DB = db;
+window.STATE = STATE;
+window.PHYSICAL_WAITERS = PHYSICAL_WAITERS;

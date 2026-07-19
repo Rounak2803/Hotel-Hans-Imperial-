@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hotel Hans Imperial & Bar - Premium Management Suite</title>
+  
+  <!-- Core Glassmorphism Dark Mode Stylesheet -->
+  <link rel="stylesheet" href="css/main.css?v=6">
+</head>
+<body>
+
+  <!-- =====================================================
+       1. LOGIN SCREEN OVERLAY (Authenticated Roles Only)
+       ===================================================== -->
+  <div id="login-screen" class="login-screen">
+    <!-- Modern blur glow blobs -->
+    <div class="login-bg">
+      <div class="login-blob blob1"></div>
+      <div class="login-blob blob2"></div>
+      <div class="login-blob blob3"></div>
+    </div>
+
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-icon">🏢</div>
+        <h1>Hotel Hans Imperial & Bar</h1>
+        <p>MANAGEMENT ENTERPRISE SUITE</p>
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" required placeholder="Enter username">
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg">Unlock Terminal</button>
+      </form>
+
+      <!-- Testing accounts reference (waiter login removed) -->
+      <div style="margin-top: 24px; padding: 12px; background: var(--border-light); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.75rem;">
+        <div style="font-weight: 700; color: var(--accent); margin-bottom: 4px; text-transform: uppercase;">AUTHORIZED DEMO LOGINS</div>
+        <div style="display: grid; grid-template-columns: auto 1fr; gap: 4px; color: var(--text-secondary);">
+          <span><strong>Manager:</strong></span> <span>manager / 123 (Full ordering access)</span>
+          <span><strong>Cashier:</strong></span> <span>cashier / 123 (Billing & Settlement)</span>
+          <span><strong>Admin:</strong></span> <span>admin / 123 (Full ledger audit view)</span>
+          <span><strong>Kitchen:</strong></span> <span>kitchen / 123 (KOT board terminal)</span>
+        </div>
+        <div style="margin-top: 8px; color: var(--text-muted); font-size: 0.68rem; font-style: italic; border-top: 1px solid var(--border-light); padding-top: 4px;">
+          ⚠️ Waiter login role is completely disabled. Managers log and modify orders for all tables.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       2. MAIN APPLICATION INTERFACE
+       ===================================================== -->
+  <div id="main-app" class="app hidden">
+    <!-- Sidebar navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-icon">🏢</span>
+        <div class="brand-text">
+          <span class="brand-name">Hotel Hans Imperial & Bar</span>
+          <span class="brand-sub">PMS & BAR SUITE</span>
+        </div>
+      </div>
+
+      <!-- Navigation links (Injected dynamically based on role) -->
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+
+      <!-- Sidebar footer with session user info -->
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar">AD</div>
+          <div class="user-details">
+            <span class="user-name">Admin User</span>
+            <span class="user-role">ADMIN</span>
+          </div>
+        </div>
+        <button class="btn-icon" id="logout-btn" title="Logout Session" style="font-size: 1.15rem;">
+          🚪
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Topbar Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2 id="page-title-text">Dashboard Overview</h2>
+          <span id="page-subtitle-text">Performance summary and key operations status</span>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Top Global Search Bar -->
+          <div class="search-bar">
+            <span>🔍</span>
+            <input type="text" id="global-search-input" placeholder="Search menu / enter item code... (F10)">
+          </div>
+
+          <!-- Theme switcher button -->
+          <button class="btn btn-outline btn-icon" id="theme-toggle" title="Toggle Light/Dark Theme" style="font-size: 1rem; border-radius: 50%;">
+            ☀️
+          </button>
+
+          <!-- Sidebar collapse button -->
+          <button class="btn btn-outline btn-icon" id="sidebar-toggle" title="Toggle Sidebar Expand" style="font-size: 1rem; border-radius: 50%;">
+            ↔️
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Subpage Renders -->
+      <section id="main-content-area" style="display: flex; flex-direction: column; gap: 20px; flex: 1;"></section>
+    </main>
+  </div>
+
+  <!-- =====================================================
+       3. GLOBAL DYNAMIC MODAL BOX
+       ===================================================== -->
+  <div id="global-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal Title</h3>
+        <button class="btn-icon" onclick="utils.hideModal()" style="font-size: 1.25rem; font-weight: bold; border-radius: 50%; padding: 4px;">&times;</button>
+      </div>
+      <div id="modal-body">
+        <!-- Dynamic body content -->
+      </div>
+      <div id="modal-footer" class="modal-footer">
+        <!-- Dynamic actions -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       4. NOTIFICATION TOAST CONTAINER
+       ===================================================== -->
+  <div class="toast-container"></div>
+
+  <!-- =====================================================
+       5. CORE SCRIPT MODULE IMPORTS (Cache-Busting Enabled)
+       ===================================================== -->
+  <script src="js/data.js?v=11"></script>
+  <script src="js/utils.js?v=11"></script>
+  <script src="js/auth.js?v=11"></script>
+  <script src="js/pages/dashboard.js?v=11"></script>
+  <script src="js/pages/billing.js?v=11"></script>
+  <script src="js/pages/tables.js?v=11"></script>
+  <script src="js/pages/kitchen.js?v=11"></script>
+  <script src="js/pages/inventory.js?v=11"></script>
+  <script src="js/pages/accounting.js?v=11"></script>
+  <script src="js/pages/excise.js?v=11"></script>
+  <script src="js/pages/reports.js?v=11"></script>
+  <script src="js/pages/settings.js?v=11"></script>
+  <script src="js/pages/supplier.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
+</body>
+</html>

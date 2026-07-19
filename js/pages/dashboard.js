@@ -1,0 +1,131 @@
+/**
+ * HOTELPRO DASHBOARD OVERVIEW
+ */
+
+const dashboardPage = {
+  render: (container) => {
+    const orders = window.DB.get('orders', []);
+    const tables = window.DB.get('tables', []);
+    const kots = window.DB.get('kots', []);
+    const products = window.DB.get('products', []);
+
+    // 1. Calculations
+    const todayStr = window.utils.getBusinessDate();
+    const todayOrders = orders.filter(o => o.date === todayStr);
+    const todayRevenue = todayOrders.reduce((acc, o) => acc + o.total, 0);
+
+    const occupiedTables = tables.filter(t => t.status === 'occupied' || t.status === 'payment_due').length;
+    const occupancyRate = ((occupiedTables / tables.length) * 100).toFixed(0);
+
+    const pendingKots = kots.filter(k => k.status === 'pending').length;
+    const lowStockCount = products.filter(p => p.stock <= 10).length;
+
+    const html = `
+      <!-- 4 Card Statistics Grid -->
+      <div class="dashboard-grid">
+        <!-- Revenue Card -->
+        <div class="card stat-card">
+          <div class="stat-info">
+            <span class="stat-label">Today's Revenue</span>
+            <span class="stat-val" style="color: var(--success);">${window.utils.formatCurrency(todayRevenue)}</span>
+          </div>
+          <span class="stat-icon">💰</span>
+        </div>
+
+        <!-- Occupancy Card -->
+        <div class="card stat-card" onclick="window.app.route('tables')" style="cursor: pointer;">
+          <div class="stat-info">
+            <span class="stat-label">Table Occupancy</span>
+            <span class="stat-val" style="color: var(--accent);">${occupiedTables}/${tables.length} (${occupancyRate}%)</span>
+          </div>
+          <span class="stat-icon">🛋️</span>
+        </div>
+
+        <!-- Pending KOT Card -->
+        <div class="card stat-card" onclick="window.app.route('kitchen')" style="cursor: pointer;">
+          <div class="stat-info">
+            <span class="stat-label">Pending KOTs</span>
+            <span class="stat-val" style="color: var(--info);">${pendingKots} Active</span>
+          </div>
+          <span class="stat-icon">🍳</span>
+        </div>
+
+        <!-- Low Stock Card -->
+        <div class="card stat-card" onclick="window.app.route('inventory')" style="cursor: pointer;">
+          <div class="stat-info">
+            <span class="stat-label">Low Stock Items</span>
+            <span class="stat-val" style="${lowStockCount > 0 ? 'color: var(--danger);' : 'color: var(--text-secondary);'}">${lowStockCount} Flags</span>
+          </div>
+          <span class="stat-icon">📦</span>
+        </div>
+      </div>
+
+      <!-- Main Columns Grid -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 4px; flex: 1; min-height: 350px; flex-wrap: wrap;">
+        <!-- Left Side: Recent Orders -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Recent Settled Bills</h3>
+            <button class="btn btn-sm btn-outline" onclick="window.app.route('reports')">View Report</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Inv ID</th>
+                  <th>Table</th>
+                  <th>Waiter</th>
+                  <th>Total</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${orders.length === 0 ? `
+                  <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No settled bills today.</td></tr>
+                ` : orders.slice(-5).reverse().map(o => {
+                  const tablesList = window.DB.get('tables', []);
+                  const currentTable = tablesList.find(t => t.id === parseInt(o.tableId));
+                  const tblName = currentTable ? currentTable.number : `Table ${o.tableId}`;
+                  return `
+                    <tr>
+                      <td><strong>${o.id}</strong></td>
+                      <td>${tblName}</td>
+                      <td>${o.waiter || 'None'}</td>
+                      <td style="color: var(--accent); font-weight: 700;">${window.utils.formatCurrency(o.total)}</td>
+                      <td>${o.timestamp}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Side: Pending KOT list -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Active KOT Queue</h3>
+            <button class="btn btn-sm btn-outline" onclick="window.app.route('kitchen')">Go to Kitchen</button>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px; max-height: 250px; overflow-y: auto; padding-right: 4px;">
+            ${kots.filter(k => k.status === 'pending').length === 0 ? `
+              <div style="text-align: center; padding: 40px; color: var(--text-muted); font-size: 0.85rem;">🍳 No pending KOT tickets currently in queue.</div>
+            ` : kots.filter(k => k.status === 'pending').slice(0, 5).map(k => `
+              <div style="background: var(--bg-secondary); border: 1px solid var(--border); padding: 12px; border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-weight: 700; font-size: 0.85rem; color: var(--primary);">${k.id} &bull; ${k.tableName}</div>
+                  <div style="font-size: 0.72rem; color: var(--text-muted);">Items: ${k.items.map(i => `${i.name} (${i.qty})`).join(', ')}</div>
+                </div>
+                <span class="badge badge-warning">${k.status}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    container.innerHTML = html;
+  }
+};
+
+window.dashboardPage = dashboardPage;
