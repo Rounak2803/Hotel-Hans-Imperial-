@@ -177,14 +177,14 @@ const DEFAULT_PRODUCTS = [
   { id: '1154', name: 'Lasun Methi', category: 'Veg', price: 120, emoji: '🍲', isBar: false, stock: 90, unit: 'Portion' },
 
   // --- Bar Items (isBar: true) ---
-  { id: '201', name: 'Kingfisher Premium Beer', category: 'Beer', price: 180, emoji: '🍺', isBar: true, stock: 120, counterStock: 0, unit: 'Bottle' },
-  { id: '202', name: 'Old Monk Rum 30ml', category: 'Rum', price: 110, emoji: '🥃', isBar: true, stock: 90, counterStock: 0, unit: 'Peg' },
-  { id: '203', name: 'Royal Challenge Whisky 30ml', category: 'Whisky', price: 140, emoji: '🥃', isBar: true, stock: 75, counterStock: 0, unit: 'Peg' },
-  { id: '204', name: 'Smirnoff Vodka 30ml', category: 'Vodka', price: 150, emoji: '🍸', isBar: true, stock: 80, counterStock: 0, unit: 'Peg' },
+  { id: '201', name: 'Kingfisher Premium Beer', category: 'Beer', price: 180, emoji: '🍺', isBar: true, stock: 120, counterStock: 0, unit: 'Bottle', bottleSizeMl: 650 },
+  { id: '202', name: 'Old Monk Rum', category: 'Rum', price: 110, emoji: '🥃', isBar: true, stock: 90, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 110 },
+  { id: '203', name: 'Royal Challenge Whisky', category: 'Whisky', price: 140, emoji: '🥃', isBar: true, stock: 75, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 140 },
+  { id: '204', name: 'Smirnoff Vodka', category: 'Vodka', price: 150, emoji: '🍸', isBar: true, stock: 80, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 150 },
   { id: '205', name: 'Mojito Cocktail', category: 'Cocktail', price: 250, emoji: '🍹', isBar: true, stock: 50, counterStock: 0, unit: 'Glass' },
-  { id: '206', name: 'Teacher\'s Highland Cream 30ml', category: 'Whisky', price: 220, emoji: '🥃', isBar: true, stock: 45, counterStock: 0, unit: 'Peg' },
-  { id: '207', name: 'Budweiser Mild Beer', category: 'Beer', price: 210, emoji: '🍺', isBar: true, stock: 100, counterStock: 0, unit: 'Bottle' },
-  { id: '208', name: 'Red Wine (Sula) Glass', category: 'Wine', price: 280, emoji: '🍷', isBar: true, stock: 30, counterStock: 0, unit: 'Glass' }
+  { id: '206', name: 'Teacher\'s Highland Cream', category: 'Whisky', price: 220, emoji: '🥃', isBar: true, stock: 45, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 220 },
+  { id: '207', name: 'Budweiser Mild Beer', category: 'Beer', price: 210, emoji: '🍺', isBar: true, stock: 100, counterStock: 0, unit: 'Bottle', bottleSizeMl: 650 },
+  { id: '208', name: 'Red Wine (Sula)', category: 'Wine', price: 280, emoji: '🍷', isBar: true, stock: 30, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 280 }
 ];
 
 const DEFAULT_TABLES = [
@@ -220,10 +220,12 @@ const db = {
       return defaultVal;
     }
   },
-  set: (key, val) => {
+  set: (key, val, skipBackup = false) => {
     try {
       localStorage.setItem(`hotelpro_${key}`, JSON.stringify(val));
-      db.triggerBackup();
+      if (!skipBackup) {
+        db.triggerBackup();
+      }
     } catch (e) {
       console.error('LocalStorage Write Error:', e);
     }
@@ -258,30 +260,30 @@ const isOldSeed = localStorage.getItem('hotelpro_seeded') && !localStorage.getIt
 
 if (!localStorage.getItem('hotelpro_seeded') || isOldSeed) {
   if (isOldSeed) {
-    db.set('products', DEFAULT_PRODUCTS);
+    db.set('products', DEFAULT_PRODUCTS, true);
     // Force updating tables to ensure Counter exists
     const existingTables = db.get('tables', []);
     if (!existingTables.some(t => t.number.toLowerCase() === 'counter')) {
       existingTables.push({ id: 16, number: 'Counter', capacity: 1, status: 'available', waiter: '', time: '', amount: 0 });
-      db.set('tables', existingTables);
+      db.set('tables', existingTables, true);
     }
   } else {
-    db.set('users', DEFAULT_USERS);
-    db.set('products', DEFAULT_PRODUCTS);
-    db.set('tables', DEFAULT_TABLES);
-    db.set('orders', []); // Completed/Invoiced Orders
-    db.set('active_orders', {}); // Ongoing orders by Table ID { tableId: { items: [], waiter: '', comments: '' } }
-    db.set('kots', []); // KOT list
+    db.set('users', DEFAULT_USERS, true);
+    db.set('products', DEFAULT_PRODUCTS, true);
+    db.set('tables', DEFAULT_TABLES, true);
+    db.set('orders', [], true); // Completed/Invoiced Orders
+    db.set('active_orders', {}, true); // Ongoing orders by Table ID
+    db.set('kots', [], true); // KOT list
     db.set('inventory_logs', [
       { id: 'L1001', date: '2026-06-12', name: 'Basmati Rice', qty: 100, price: 95, supplier: 'Anand Trader', type: 'in' },
       { id: 'L1002', date: '2026-06-13', name: 'Refined Oil', qty: 50, price: 140, supplier: 'Ration Store', type: 'in' }
-    ]);
+    ], true);
     db.set('accounting', [
       { id: 'T1001', date: '2026-06-14', description: 'Opening Cash Balance', type: 'credit', category: 'Capital', amount: 10000 },
       { id: 'T1002', date: '2026-06-14', description: 'Bought Kitchen Supplies', type: 'debit', category: 'Kitchen Expense', amount: 2500 }
-    ]);
-    db.set('excise_closing', []);
-    db.set('seeded', true);
+    ], true);
+    db.set('excise_closing', [], true);
+    db.set('seeded', true, true);
   }
   localStorage.setItem('hotelpro_seeded', 'true');
   localStorage.setItem(`hotelpro_seeded_${CURRENT_SEED_VERSION}`, 'true');
@@ -292,7 +294,7 @@ const currentTables = db.get('tables', []);
 if (currentTables.length > 0 && !currentTables.some(t => t.number.toLowerCase() === 'counter')) {
   const maxId = Math.max(...currentTables.map(t => t.id), 0);
   currentTables.push({ id: maxId + 1, number: 'Counter', capacity: 1, status: 'available', waiter: '', time: '', amount: 0 });
-  db.set('tables', currentTables);
+  db.set('tables', currentTables, true);
 }
 
 // Make sure all stock items have a counterStock value initialized
@@ -301,16 +303,19 @@ const isStockItem = (item) => {
   return !!item.isBar || item.type === 'snacks' || item.type === 'dessert' || item.type === 'cold drinks' || item.type === 'tobacco';
 };
 
-const currentProducts = db.get('products', []);
-let updatedProducts = false;
 currentProducts.forEach(p => {
   if (isStockItem(p) && p.counterStock === undefined) {
     p.counterStock = 0;
     updatedProducts = true;
   }
+  if ((p.isBar || p.unit === 'Bottle' || p.unit === 'Peg') && !p.bottleSizeMl) {
+    if (p.category === 'Beer') p.bottleSizeMl = 650;
+    else p.bottleSizeMl = 750;
+    updatedProducts = true;
+  }
 });
 if (updatedProducts) {
-  db.set('products', currentProducts);
+  db.set('products', currentProducts, true);
 }
 
 // Ensure suppliers and supplier_logs are initialized
@@ -321,12 +326,12 @@ if (!currentSuppliers) {
     { id: 'SUP-002', name: 'Sula Distributors', contact: '8765432109', address: 'Vineyard Rd' },
     { id: 'SUP-003', name: 'Anand Trader', contact: '7654321098', address: 'Grain Market' }
   ];
-  db.set('suppliers', defaultSuppliers);
+  db.set('suppliers', defaultSuppliers, true);
 }
 
 const currentSupplierLogs = db.get('supplier_logs', null);
 if (!currentSupplierLogs) {
-  db.set('supplier_logs', []);
+  db.set('supplier_logs', [], true);
 }
 
 // Ensure hotel_settings is initialized with new name 'Hotel Hans Imperial & Bar'
@@ -338,7 +343,7 @@ if (!currentSettings || currentSettings.hotelName === 'HotelPro Hotel & Bar') {
     gstin: '27AGRPP4249H1ZU',
     phone: '7057514444',
     serviceCharge: 5
-  });
+  }, true);
 }
 
 // Global active app states

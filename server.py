@@ -7,16 +7,88 @@ import time
 import random
 import datetime
 import threading
+import urllib.request
+import urllib.error
 from urllib.parse import urlparse, parse_qs
 
 # Global timestamp tracker for server database changes
 last_updated_time = time.time()
 db_lock = threading.Lock()
 
-def get_backup_filepath(handler):
-    query = urlparse(handler.path).query
-    params = parse_qs(query)
-    custom_path = params.get('path', [''])[0].strip()
+# Load environment variables from .env manually (no dependencies)
+def load_dotenv():
+    env_vars = {}
+    if os.path.exists('.env'):
+        with open('.env', 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith('#'):
+                    continue
+                parts = line.split('=', 1)
+                if len(parts) == 2:
+                    key = parts[0].strip()
+                    val = parts[1].strip()
+                    if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
+                        val = val[1:-1]
+                    env_vars[key] = val
+                    os.environ[key] = val
+    return env_vars
+
+load_dotenv()
+
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '').rstrip('/')
+SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '')
+
+if SUPABASE_URL and SUPABASE_KEY:
+    print(f"Supabase configured: {SUPABASE_URL}")
+else:
+    print("Warning: SUPABASE_URL and SUPABASE_KEY not configured in .env file.")
+
+def fetch_from_supabase():
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        return None
+    url = f"{SUPABASE_URL}/rest/v1/backups?select=data&order=updated_at.desc&limit=1"
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json"
+    }
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            res_body = response.read()
+            records = json.loads(res_body.decode('utf-8'))
+            if records and isinstance(records, list) and len(records) > 0:
+                return records[0].get('data')
+    except Exception as e:
+        print(f"Error fetching from Supabase: {e}")
+    return None
+
+def save_to_supabase(data_dict):
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        return False
+    url = f"{SUPABASE_URL}/rest/v1/backups"
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+    }
+    payload = json.dumps({"data": data_dict}).encode('utf-8')
+    req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            return True
+    except Exception as e:
+        print(f"Error saving to Supabase: {e}")
+        return False
+
+def get_backup_filepath(handler=None):
+    custom_path = ""
+    if handler:
+        query = urlparse(handler.path).query
+        params = parse_qs(query)
+        custom_path = params.get('path', [''])[0].strip()
     
     backup_dir = None
     if custom_path and os.path.exists(custom_path) and os.path.isdir(custom_path):
@@ -65,13 +137,20 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header('Content-type', 'application/json')
             self.end_headers()
             
-            backup_filepath = get_backup_filepath(self)
             with db_lock:
-                if os.path.exists(backup_filepath):
-                    with open(backup_filepath, 'r', encoding='utf-8') as f:
-                        self.wfile.write(f.read().encode('utf-8'))
-                else:
-                    self.wfile.write(b'{}')
+                db_data = fetch_from_supabase()
+                if db_data is None:
+                    # Fallback to local file
+                    backup_filepath = get_backup_filepath(self)
+                    if os.path.exists(backup_filepath):
+                        with open(backup_filepath, 'r', encoding='utf-8') as f:
+                            try:
+                                db_data = json.load(f)
+                            except Exception:
+                                db_data = {}
+                    else:
+                        db_data = {}
+                self.wfile.write(json.dumps(db_data, ensure_ascii=False).encode('utf-8'))
         else:
             super().do_GET()
 
@@ -87,8 +166,15 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 backup_filepath = get_backup_filepath(self)
                 
                 with db_lock:
-                    with open(backup_filepath, 'w', encoding='utf-8') as f:
-                        json.dump(data, f, indent=2, ensure_ascii=False)
+                    # Save local mirror cache
+                    try:
+                        with open(backup_filepath, 'w', encoding='utf-8') as f:
+                            json.dump(data, f, indent=2, ensure_ascii=False)
+                    except Exception as le:
+                        print(f"Local mirror write failed: {le}")
+                    
+                    # Save to Supabase
+                    save_to_supabase(data)
                     last_updated_time = time.time()
                 
                 self.send_response(200)
@@ -115,10 +201,16 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 backup_filepath = get_backup_filepath(self)
                 
                 with db_lock:
-                    db_data = {}
-                    if os.path.exists(backup_filepath):
-                        with open(backup_filepath, 'r', encoding='utf-8') as f:
-                            db_data = json.load(f)
+                    # Fetch current state (Supabase first, then local)
+                    db_data = fetch_from_supabase()
+                    if db_data is None:
+                        db_data = {}
+                        if os.path.exists(backup_filepath):
+                            with open(backup_filepath, 'r', encoding='utf-8') as f:
+                                try:
+                                    db_data = json.load(f)
+                                except Exception:
+                                    pass
                     
                     kots = db_data.setdefault('kots', [])
                     active_orders = db_data.setdefault('active_orders', {})
@@ -223,9 +315,13 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                         table_obj['time'] = active_order['timestamp']
                         table_obj['amount'] = subtotal + cgst + sgst
                     
-                    # Save modified database
-                    with open(backup_filepath, 'w', encoding='utf-8') as f:
-                        json.dump(db_data, f, indent=2, ensure_ascii=False)
+                    # Save modified database (local mirror + Supabase)
+                    try:
+                        with open(backup_filepath, 'w', encoding='utf-8') as f:
+                            json.dump(db_data, f, indent=2, ensure_ascii=False)
+                    except Exception as le:
+                        print(f"Local mirror write failed: {le}")
+                    save_to_supabase(db_data)
                     last_updated_time = time.time()
                 
                 self.send_response(200)

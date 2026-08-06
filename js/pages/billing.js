@@ -620,11 +620,14 @@ const billingPage = {
       barGrid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); font-size: 0.82rem; padding: 20px;">No bar items match filters.</div>`;
     } else {
       barGrid.innerHTML = barItems.map(p => {
-        const inScratch = window.STATE.activeOrderItems.find(it => it.id === p.id);
+        const inScratch = window.STATE.activeOrderItems.find(it => (it.baseId === p.id || it.id === p.id));
         const addBtnText = inScratch ? `Added (${inScratch.qty})` : 'ADD';
         const addBtnClass = inScratch ? 'added' : '';
+        const bCapacity = p.bottleSizeMl || 750;
+        const stockStr = window.utils.formatStockDisplay(p.counterStock || 0, p.unit || 'Bottle', bCapacity);
+
         return `
-          <div class="food-menu-card" onclick="billingPage.addMenuProduct('${p.id}')">
+          <div class="food-menu-card" onclick="billingPage.handleBarItemClick('${p.id}')">
             <div class="fmc-left">
               <div class="fmc-top" style="align-items: flex-start;">
                 <span class="fmc-veg-dot" style="background: #a855f7; margin-top: 4px;"></span>
@@ -633,9 +636,9 @@ const billingPage = {
                   <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal;">${window.utils.getMarathiName(p.name)}</span>
                 </span>
               </div>
-              <span class="fmc-desc">Item Code: #${p.id}</span>
+              <span class="fmc-desc">Item Code: #${p.id} ${p.bottleSizeMl ? `(${p.bottleSizeMl}ml)` : ''}</span>
               <div class="fmc-meta">
-                <span>Stock: ${p.counterStock || 0} ${p.unit}</span>
+                <span>Stock: ${stockStr}</span>
                 <span>Cat: ${p.category}</span>
               </div>
             </div>
@@ -648,6 +651,190 @@ const billingPage = {
         `;
       }).join('');
     }
+  },
+
+  handleBarItemClick: (pid) => {
+    const products = window.DB.get('products', []);
+    const product = products.find(p => p.id === pid);
+    if (!product) return;
+
+    if (product.isBar || product.unit === 'Bottle' || product.unit === 'Peg') {
+      billingPage.openBarPortionModal(product, (portion, qty) => {
+        billingPage.addMenuProductWithPortion(pid, portion, qty);
+      });
+    } else {
+      billingPage.addMenuProduct(pid, 1);
+    }
+  },
+
+  openBarPortionModal: (product, callback) => {
+    const bCapacity = product.bottleSizeMl || 750;
+    const base30mlPrice = product.pegPrice30ml || (product.unit === 'Peg' ? product.price : Math.round((product.price / bCapacity) * 30));
+    const fullBottlePrice = product.price;
+
+    const portions = [
+      { label: '30 ml (Small Peg)', ml: 30, price: base30mlPrice },
+      { label: '60 ml (Large Peg)', ml: 60, price: base30mlPrice * 2 },
+      { label: '90 ml (3 Pegs)', ml: 90, price: base30mlPrice * 3 },
+      { label: '180 ml (Quarter / Nip)', ml: 180, price: base30mlPrice * 6 },
+      { label: '375 ml (Half Bottle)', ml: 375, price: Math.round((fullBottlePrice / bCapacity) * 375) },
+      { label: `Full Bottle (${bCapacity} ml)`, ml: bCapacity, price: fullBottlePrice }
+    ];
+
+    const bodyHtml = `
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; align-items: center; gap: 12px; background: var(--bg-secondary); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+          <span style="font-size: 2.5rem;">${product.emoji || '🍷'}</span>
+          <div>
+            <h4 style="margin: 0; font-size: 1.2rem; font-weight: 700;">${product.name}</h4>
+            <span style="font-size: 0.85rem; color: var(--primary); font-family: monospace; font-weight: 700;">Code: #${product.id}</span>
+            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+              Bar Counter Stock: <strong style="color: var(--success);">${window.utils.formatStockDisplay(product.counterStock || 0, product.unit || 'Bottle', bCapacity)}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary);">Select Peg / Portion Size</div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;" id="portion-options-grid">
+          ${portions.map((p, idx) => `
+            <button type="button" class="btn btn-outline portion-opt-btn" data-idx="${idx}" style="display: flex; flex-direction: column; align-items: flex-start; padding: 10px 14px; text-align: left; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--bg-secondary); cursor: pointer; transition: all 0.2s;">
+              <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">${p.label}</span>
+              <span style="font-size: 0.88rem; color: #10b881; font-weight: 700; margin-top: 2px;">₹${p.price}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; background: var(--border-light); padding: 8px 12px; border-radius: var(--radius-sm);">
+          <label for="portion-qty-input" style="font-weight: 700; font-size: 0.9rem;">Quantity:</label>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <button type="button" class="btn btn-sm btn-outline" id="portion-qty-minus" style="width: 32px; height: 32px; font-weight: bold; border-radius: 50%;">-</button>
+            <input type="number" id="portion-qty-input" min="1" value="1" style="width: 60px; text-align: center; font-weight: 700; font-size: 1.1rem; border: none; background: transparent; color: var(--text-primary);">
+            <button type="button" class="btn btn-sm btn-outline" id="portion-qty-plus" style="width: 32px; height: 32px; font-weight: bold; border-radius: 50%;">+</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const footerHtml = `
+      <button class="btn btn-secondary" onclick="utils.hideModal()">Cancel</button>
+      <button class="btn btn-primary" id="portion-modal-confirm-btn" disabled style="background: linear-gradient(135deg, var(--primary), var(--primary-hover)); font-weight: 600;">Add Selected Portion</button>
+    `;
+
+    window.utils.showModal(`Bar Item Portion - ${product.name}`, bodyHtml, footerHtml);
+
+    let selectedPortion = null;
+    const confirmBtn = document.getElementById('portion-modal-confirm-btn');
+    const qtyInput = document.getElementById('portion-qty-input');
+    const optBtns = document.querySelectorAll('.portion-opt-btn');
+
+    optBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        optBtns.forEach(b => {
+          b.style.borderColor = 'var(--border)';
+          b.style.background = 'var(--bg-secondary)';
+        });
+        btn.style.borderColor = 'var(--primary)';
+        btn.style.background = 'rgba(139, 92, 246, 0.15)';
+        const idx = parseInt(btn.getAttribute('data-idx'));
+        selectedPortion = portions[idx];
+        if (confirmBtn) confirmBtn.disabled = false;
+      });
+    });
+
+    document.getElementById('portion-qty-minus').addEventListener('click', () => {
+      let q = parseInt(qtyInput.value) || 1;
+      if (q > 1) qtyInput.value = q - 1;
+    });
+
+    document.getElementById('portion-qty-plus').addEventListener('click', () => {
+      let q = parseInt(qtyInput.value) || 1;
+      qtyInput.value = q + 1;
+    });
+
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', () => {
+        if (!selectedPortion) return;
+        const qty = parseInt(qtyInput.value) || 1;
+        window.utils.hideModal();
+        if (typeof callback === 'function') {
+          callback(selectedPortion, qty);
+        }
+      });
+    }
+  },
+
+  addMenuProductWithPortion: (pid, portion, customQty = 1) => {
+    if (window.STATE.currentUser && window.STATE.currentUser.role === 'admin') {
+      utils.showToast('Admin accounts cannot place orders. Use a cashier or waiter account.', 'warning');
+      return false;
+    }
+
+    const products = window.DB.get('products', []);
+    const product = products.find(p => p.id === pid);
+    if (!product) return false;
+
+    const bCapacity = product.bottleSizeMl || 750;
+    const mlNeeded = (portion.ml * customQty);
+    const bottleEquivalent = mlNeeded / bCapacity;
+
+    const currentStock = product.counterStock || 0;
+    if (bottleEquivalent > currentStock) {
+      const bodyHtml = `
+        <div style="text-align: center; padding: 20px 10px;">
+          <span style="font-size: 3.5rem; display: block; margin-bottom: 15px;">🚫</span>
+          <h3 style="color: var(--danger); font-size: 1.8rem; margin: 0 0 10px 0; font-weight: 800;">INSUFFICIENT BAR STOCK</h3>
+          <p style="font-size: 1.15rem; line-height: 1.5; color: var(--text-primary); margin: 0 0 10px 0;">
+            Requested <strong style="color: var(--danger);">${customQty} x ${portion.label} (${mlNeeded} ml)</strong> of <strong>${product.name}</strong>
+          </p>
+          <p style="font-size: 1.05rem; color: var(--text-secondary); margin: 0;">
+            Bar counter stock has <strong style="color: var(--success);">${window.utils.formatStockDisplay(currentStock, product.unit || 'Bottle', bCapacity)}</strong>.
+          </p>
+        </div>
+      `;
+      const footerHtml = `<button class="btn btn-primary btn-full" onclick="utils.hideModal()">Understand & Close</button>`;
+      utils.showModal('Insufficient Bar Stock', bodyHtml, footerHtml);
+      return false;
+    }
+
+    const itemCompositeId = `${pid}_${portion.ml}`;
+    const itemName = `${product.name} (${portion.ml}ml)`;
+
+    // Commit bar stock deduction
+    const commitSuccess = billingPage.autoCommitBarItemChange(pid, bottleEquivalent, {
+      compositeId: itemCompositeId,
+      name: itemName,
+      price: portion.price,
+      portionMl: portion.ml,
+      customQty: customQty
+    });
+
+    if (!commitSuccess) return false;
+
+    const existing = window.STATE.activeOrderItems.find(it => it.id === itemCompositeId);
+    if (existing) {
+      existing.qty += customQty;
+    } else {
+      window.STATE.activeOrderItems.push({
+        id: itemCompositeId,
+        baseId: pid,
+        name: itemName,
+        price: portion.price,
+        category: product.category,
+        emoji: product.emoji,
+        isBar: true,
+        portionMl: portion.ml,
+        qty: customQty,
+        kotQty: 0
+      });
+    }
+
+    billingPage.updateBillTotals();
+    billingPage.renderBillItems();
+    billingPage.syncHighlightButton();
+    billingPage.saveDraft();
+    utils.showToast(`Added ${itemName} (x${customQty}) to order`, 'success');
+    return true;
   },
 
   addMenuProduct: (pid, customQty = 1) => {
@@ -1914,7 +2101,7 @@ const billingPage = {
     }
   },
 
-  autoCommitBarItemChange: (pid, qtyDelta) => {
+  autoCommitBarItemChange: (pid, qtyDelta, portionMeta = null) => {
     const tableId = parseInt(window.STATE.selectedTableId);
     if (isNaN(tableId)) return false;
 
@@ -1940,6 +2127,11 @@ const billingPage = {
     const product = products.find(p => p.id === pid);
     if (!product) return false;
 
+    const itemId = portionMeta ? portionMeta.compositeId : pid;
+    const itemName = portionMeta ? portionMeta.name : product.name;
+    const itemPrice = portionMeta ? portionMeta.price : product.price;
+    const displayQty = portionMeta ? portionMeta.customQty : qtyDelta;
+
     if (qtyDelta > 0) {
       let available = 0;
       if (window.isStockItem(product)) {
@@ -1954,10 +2146,10 @@ const billingPage = {
             <span style="font-size: 3rem; display: block; margin-bottom: 15px;">🚫</span>
             <h3 style="color: var(--danger); font-size: 1.3rem; margin: 0 0 10px 0; font-weight: 800; letter-spacing: 0.5px;">INSUFFICIENT STOCK</h3>
             <p style="font-size: 1.05rem; line-height: 1.5; color: var(--text-primary); margin: 0 0 10px 0; font-weight: 600;">
-              Cannot add <span style="color: var(--danger); font-size: 1.15rem;">${qtyDelta} units</span> of <strong style="color: var(--accent);">${product.name}</strong>
+              Cannot add <strong style="color: var(--accent);">${itemName}</strong>
             </p>
             <p style="font-size: 0.95rem; color: var(--text-secondary); margin: 0;">
-              Only <strong style="color: var(--success); font-size: 1.1rem;">${available}</strong> units are left in <strong>${stockType} Stock</strong>.
+              Only <strong style="color: var(--success); font-size: 1.1rem;">${window.utils.formatStockDisplay(available, product.unit || 'Bottle', product.bottleSizeMl || 750)}</strong> left in <strong>${stockType} Stock</strong>.
             </p>
           </div>
         `;
@@ -1970,25 +2162,27 @@ const billingPage = {
     }
 
     // 1. Update active order items
-    const existingInOrder = order.items.find(it => it.id === pid);
+    const existingInOrder = order.items.find(it => it.id === itemId);
     if (existingInOrder) {
-      existingInOrder.qty += qtyDelta;
+      existingInOrder.qty += displayQty;
       if (existingInOrder.qty <= 0) {
         if (window.shouldGenerateKOT(product) && (existingInOrder.kotQty || 0) > 0) {
           existingInOrder.qty = 0;
         } else {
-          order.items = order.items.filter(it => it.id !== pid);
+          order.items = order.items.filter(it => it.id !== itemId);
         }
       }
-    } else if (qtyDelta > 0) {
+    } else if (displayQty > 0) {
       order.items.push({
-        id: product.id,
-        name: product.name,
-        price: product.price,
+        id: itemId,
+        baseId: pid,
+        name: itemName,
+        price: itemPrice,
         category: product.category,
         emoji: product.emoji,
         isBar: product.isBar,
-        qty: qtyDelta,
+        portionMl: portionMeta ? portionMeta.portionMl : undefined,
+        qty: displayQty,
         kotQty: 0
       });
     }

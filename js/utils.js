@@ -143,6 +143,24 @@ const utils = {
     return `${year}-${month}-${day}`;
   },
 
+  // Format stock quantities cleanly (handles fractional bottles & ml)
+  formatStockDisplay: (qty, unit = 'Bottle', bottleSizeMl = 750) => {
+    const val = parseFloat(qty || 0);
+    if (isNaN(val) || val <= 0) return `0 ${unit}(s)`;
+    if (Number.isInteger(val)) {
+      return `${val} ${unit}(s)`;
+    }
+    // If fractional (e.g. 9.92 bottles)
+    const wholeBottles = Math.floor(val);
+    const remMl = Math.round((val - wholeBottles) * bottleSizeMl);
+    if (wholeBottles > 0 && remMl > 0) {
+      return `${wholeBottles} ${unit}(s) + ${remMl} ml (${val.toFixed(2)})`;
+    } else if (remMl > 0) {
+      return `${remMl} ml (${val.toFixed(2)} ${unit})`;
+    }
+    return `${val.toFixed(2)} ${unit}(s)`;
+  },
+
   // Get active business date (falls back to device date if not set)
   getBusinessDate: () => {
     const today = utils.getLocalDateStr();

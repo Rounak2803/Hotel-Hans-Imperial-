@@ -828,20 +828,66 @@
     }
 
     function adjustQty(id, delta) {
-      const current = orderSheet[id] || 0;
-      const newVal = Math.max(0, current + delta);
-      
-      if (newVal === 0) {
-        delete orderSheet[id];
+      const prod = products.find(p => String(p.id) === String(id));
+      if (prod && (prod.isBar || prod.unit === 'Bottle' || prod.unit === 'Peg') && delta > 0) {
+        // Show portion prompt modal for bar products on waiter app
+        const bCap = prod.bottleSizeMl || 750;
+        const basePrice = prod.pegPrice30ml || (prod.unit === 'Peg' ? prod.price : Math.round((prod.price / bCap) * 30));
+        
+        const portionStr = prompt(
+          `Select portion size for ${prod.name}:\n\n` +
+          `1: 30 ml (₹${basePrice})\n` +
+          `2: 60 ml (₹${basePrice * 2})\n` +
+          `3: 90 ml (₹${basePrice * 3})\n` +
+          `4: 180 ml (₹${basePrice * 6})\n` +
+          `5: 375 ml (₹${Math.round((prod.price / bCap) * 375)})\n` +
+          `6: Full Bottle ${bCap}ml (₹${prod.price})\n\n` +
+          `Enter option number (1-6):`,
+          '1'
+        );
+
+        if (!portionStr) return;
+        const opt = portionStr.trim();
+        let ml = 30;
+        let price = basePrice;
+        let label = '30ml';
+
+        if (opt === '2') { ml = 60; price = basePrice * 2; label = '60ml'; }
+        else if (opt === '3') { ml = 90; price = basePrice * 3; label = '90ml'; }
+        else if (opt === '4') { ml = 180; price = basePrice * 6; label = '180ml'; }
+        else if (opt === '5') { ml = 375; price = Math.round((prod.price / bCap) * 375); label = '375ml'; }
+        else if (opt === '6') { ml = bCap; price = prod.price; label = `${bCap}ml`; }
+
+        const compositeId = `${id}_${ml}`;
+        const compositeName = `${prod.name} (${label})`;
+
+        const existing = orderSheet[compositeId] || { id: compositeId, baseId: id, name: compositeName, price: price, emoji: prod.emoji || '🍷', isBar: true, portionMl: ml, qty: 0 };
+        existing.qty += delta;
+
+        if (existing.qty <= 0) {
+          delete orderSheet[compositeId];
+        } else {
+          orderSheet[compositeId] = existing;
+        }
+      } else if (orderSheet[id] && typeof orderSheet[id] === 'object') {
+        const item = orderSheet[id];
+        item.qty += delta;
+        if (item.qty <= 0) {
+          delete orderSheet[id];
+        }
       } else {
-        orderSheet[id] = newVal;
+        const prod = products.find(p => String(p.id) === String(id));
+        const existing = orderSheet[id] || { id: id, baseId: id, name: prod ? prod.name : '', price: prod ? prod.price : 0, emoji: prod ? prod.emoji : '🍽️', isBar: prod ? prod.isBar : false, qty: 0 };
+        existing.qty += delta;
+        if (existing.qty <= 0) {
+          delete orderSheet[id];
+        } else {
+          orderSheet[id] = existing;
+        }
       }
-      
-      const qtyEl = document.getElementById(`qty-${id}`);
-      if (qtyEl) {
-        qtyEl.innerText = newVal;
-      }
-      
+
+      // Update UI counts
+      renderMenu();
       updateCartSummary();
     }
 
@@ -849,11 +895,10 @@
       let count = 0;
       let total = 0.0;
       
-      for (const [id, qty] of Object.entries(orderSheet)) {
-        const prod = products.find(p => String(p.id) === String(id));
-        if (prod) {
-          count += qty;
-          total += prod.price * qty;
+      for (const item of Object.values(orderSheet)) {
+        if (item && item.qty > 0) {
+          count += item.qty;
+          total += item.price * item.qty;
         }
       }
       
@@ -875,16 +920,15 @@
       const container = document.getElementById('confirm-items-container');
       let html = '';
       
-      for (const [id, qty] of Object.entries(orderSheet)) {
-        const prod = products.find(p => String(p.id) === String(id));
-        if (prod) {
+      for (const item of Object.values(orderSheet)) {
+        if (item && item.qty > 0) {
           html += `
             <div class="modal-item-row">
               <div>
-                <span class="modal-item-qty">x${qty}</span>
-                <span>${prod.emoji || '🍽️'} ${prod.name} <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600;">#${prod.id}</span></span>
+                <span class="modal-item-qty">x${item.qty}</span>
+                <span>${item.emoji || '🍽️'} ${item.name} <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600;">#${item.baseId || item.id}</span></span>
               </div>
-              <span style="font-weight: 500;">₹${(prod.price * qty).toFixed(2)}</span>
+              <span style="font-weight: 500;">₹${(item.price * item.qty).toFixed(2)}</span>
             </div>
           `;
         }
@@ -903,16 +947,17 @@
       const comments = document.getElementById('order-comments').value.trim();
       const itemsList = [];
       
-      for (const [id, qty] of Object.entries(orderSheet)) {
-        const prod = products.find(p => String(p.id) === String(id));
-        if (prod) {
+      for (const item of Object.values(orderSheet)) {
+        if (item && item.qty > 0) {
           itemsList.push({
-            id: prod.id,
-            name: prod.name,
-            price: prod.price,
-            category: prod.category,
-            emoji: prod.emoji,
-            qty: qty
+            id: item.id,
+            baseId: item.baseId || item.id,
+            name: item.name,
+            price: item.price,
+            category: item.category || 'General',
+            emoji: item.emoji || '🍽️',
+            portionMl: item.portionMl,
+            qty: item.qty
           });
         }
       }

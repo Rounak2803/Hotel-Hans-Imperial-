@@ -335,6 +335,152 @@ const reportsPage = {
           </div>
         </div>
       </div>
+
+      <!-- Particular Item Sales Report Section -->
+      ${(() => {
+        const productsList = window.DB.get('products', []);
+        if (!window.STATE.itemReportDate) {
+          window.STATE.itemReportDate = window.utils.getBusinessDate();
+        }
+        if (!window.STATE.itemReportProductId && productsList.length > 0) {
+          window.STATE.itemReportProductId = productsList[0].id;
+        }
+
+        const selDate = window.STATE.itemReportDate;
+        const selPid = window.STATE.itemReportProductId;
+        const selProduct = productsList.find(p => p.id === selPid) || productsList[0];
+
+        const allOrders = window.DB.get('orders', []);
+        const dateOrders = allOrders.filter(o => o.date === selDate);
+
+        let itemTotalQty = 0;
+        let itemTotalRevenue = 0;
+        const matchingBills = [];
+
+        if (selProduct) {
+          dateOrders.forEach(o => {
+            let orderQty = 0;
+            let orderRev = 0;
+            o.items.forEach(item => {
+              if (item.id === selProduct.id || item.baseId === selProduct.id || (item.name && item.name.startsWith(selProduct.name))) {
+                orderQty += item.qty;
+                orderRev += (item.price * item.qty);
+              }
+            });
+
+            if (orderQty > 0) {
+              itemTotalQty += orderQty;
+              itemTotalRevenue += orderRev;
+              matchingBills.push({
+                billId: o.id,
+                tableName: o.tableName || `Table ${o.tableId}`,
+                waiter: o.waiter || 'N/A',
+                time: o.time || o.timestamp || '',
+                qty: orderQty,
+                avgRate: orderRev / orderQty,
+                total: orderRev
+              });
+            }
+          });
+        }
+
+        return `
+          <div class="card" style="margin-top: 20px;">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+              <div>
+                <h3 class="card-title" style="display: flex; align-items: center; gap: 8px;">
+                  <span>🔍 Particular Item Sales Report</span>
+                </h3>
+                <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">
+                  View total sales quantity, total revenue, and invoice breakdown for any specific menu item at any date.
+                </p>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <label for="item-report-date" style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">Select Date:</label>
+                  <input type="date" id="item-report-date" value="${selDate}" style="padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); font-size: 0.85rem; font-weight: 600;">
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <label for="item-report-product-select" style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">Select Item:</label>
+                  <select id="item-report-product-select" style="padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; min-width: 220px;">
+                    ${productsList.map(p => `<option value="${p.id}" ${p.id === selPid ? 'selected' : ''}>${p.emoji || '🍽️'} ${p.name} (#${p.id})</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            ${selProduct ? `
+              <!-- Item Performance Header Bar -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 14px; background: var(--bg-secondary); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 2.2rem;">${selProduct.emoji || '🍽️'}</span>
+                  <div>
+                    <h4 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">${selProduct.name}</h4>
+                    <span style="font-size: 0.8rem; color: var(--primary); font-family: monospace; font-weight: 700;">Code: #${selProduct.id} | Cat: ${selProduct.category}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Total Sold on ${selDate}</span>
+                  <div style="font-size: 1.3rem; font-weight: 800; color: var(--accent); margin-top: 2px;">
+                    ${itemTotalQty} ${selProduct.unit || 'Portion'}(s)
+                  </div>
+                </div>
+
+                <div>
+                  <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Total Revenue Generated</span>
+                  <div style="font-size: 1.3rem; font-weight: 800; color: #10b881; margin-top: 2px;">
+                    ${window.utils.formatCurrency(itemTotalRevenue)}
+                  </div>
+                </div>
+
+                <div>
+                  <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Orders Count</span>
+                  <div style="font-size: 1.3rem; font-weight: 800; color: var(--info); margin-top: 2px;">
+                    ${matchingBills.length} Bills
+                  </div>
+                </div>
+              </div>
+
+              <!-- Matching Bills Table -->
+              <div class="table-wrap" style="margin-top: 14px; max-height: 300px; overflow-y: auto;">
+                <table style="width: 100%;">
+                  <thead>
+                    <tr>
+                      <th>Bill / Order ID</th>
+                      <th>Date & Time</th>
+                      <th>Table Number</th>
+                      <th>Assigned Waiter</th>
+                      <th style="text-align: right;">Quantity Sold</th>
+                      <th style="text-align: right;">Item Line Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${matchingBills.length === 0 ? `
+                      <tr>
+                        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                          No sales recorded for <strong>${selProduct.name}</strong> on <strong>${selDate}</strong>.
+                        </td>
+                      </tr>
+                    ` : matchingBills.map(b => `
+                      <tr>
+                        <td><strong style="color: var(--primary); font-family: monospace;">${b.billId}</strong></td>
+                        <td>${selDate} ${b.time}</td>
+                        <td><strong>${b.tableName}</strong></td>
+                        <td>${b.waiter}</td>
+                        <td style="text-align: right; font-weight: 700; color: var(--accent);">${b.qty} unit(s)</td>
+                        <td style="text-align: right; font-weight: 700; color: #10b881;">${window.utils.formatCurrency(b.total)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      })()}
     `;
 
     container.innerHTML = html;
@@ -421,6 +567,24 @@ const reportsPage = {
     if (annualYearSelect) {
       annualYearSelect.addEventListener('change', (e) => {
         window.STATE.reportAnnualYear = e.target.value;
+        reportsPage.render(document.getElementById('main-content-area'));
+      });
+    }
+
+    // Particular Item report date handler
+    const itemReportDateInput = document.getElementById('item-report-date');
+    if (itemReportDateInput) {
+      itemReportDateInput.addEventListener('change', (e) => {
+        window.STATE.itemReportDate = e.target.value;
+        reportsPage.render(document.getElementById('main-content-area'));
+      });
+    }
+
+    // Particular Item report product select handler
+    const itemReportProdSelect = document.getElementById('item-report-product-select');
+    if (itemReportProdSelect) {
+      itemReportProdSelect.addEventListener('change', (e) => {
+        window.STATE.itemReportProductId = e.target.value;
         reportsPage.render(document.getElementById('main-content-area'));
       });
     }

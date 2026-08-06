@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { tab: 'tables', label: 'Table Status', icon: '📍', roles: ['admin', 'manager', 'cashier'] },
   { tab: 'kitchen', label: 'Kitchen Orders', icon: '🍳', roles: ['admin', 'manager', 'kitchen'] },
   { tab: 'inventory', label: 'Inventory Stock', icon: '📦', roles: ['admin', 'manager'] },
+  { tab: 'itemmaster', label: 'Item Master', icon: '📋', roles: ['admin', 'manager', 'cashier'] },
   { tab: 'supplier', label: 'Supplier Ledger', icon: '🤝', roles: ['admin', 'manager'] },
   { tab: 'accounting', label: 'Accounts Ledger', icon: '📖', roles: ['admin'] },
   { tab: 'excise', label: 'Excise FLR', icon: '📜', roles: ['admin', 'manager'] },
@@ -690,6 +691,11 @@ const app = {
         subtitleHeader.innerText = 'Material count records and reorder thresholds';
         if (window.inventoryPage) window.inventoryPage.render(mainContainer);
         break;
+      case 'itemmaster':
+        titleHeader.innerText = 'Unified Item Master Directory';
+        subtitleHeader.innerText = 'Complete items catalog with price editing and search';
+        if (window.itemmasterPage) window.itemmasterPage.render(mainContainer);
+        break;
       case 'supplier':
         titleHeader.innerText = 'Supplier Ledger';
         subtitleHeader.innerText = 'Manage registered suppliers and purchase transactions';
@@ -723,7 +729,7 @@ const app = {
 let lastSyncTimestamp = 0;
 async function syncDatabase() {
   try {
-    if (!window.STATE || !window.STATE.currentUser) return;
+    if (!window.STATE) return;
     
     const response = await fetch('/api/sync-check?last=' + lastSyncTimestamp);
     if (!response.ok) return;
@@ -807,10 +813,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // If already logged in, bootstrap app
-  if (window.STATE.currentUser) {
-    syncDatabase().then(() => {
+  // Always run initial sync on startup to download latest database from server
+  syncDatabase().then(() => {
+    if (window.STATE.currentUser) {
       app.init();
-    });
-  }
+    }
+  });
 });
