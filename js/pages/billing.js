@@ -8,14 +8,15 @@ const billingPage = {
     window.STATE.billingSearchQuery = '';
     window.STATE.billingSelectedCategory = 'All';
 
-    // If no selected table, choose the first table
-    if (!window.STATE.selectedTableId) {
-      window.STATE.selectedTableId = 1;
+    const rawTables = window.DB.get('tables', []);
+    const sortedTables = typeof window.sortTables === 'function' ? window.sortTables(rawTables) : rawTables;
+    // If no selected table, choose the first sorted table
+    if (window.STATE.selectedTableId === null || window.STATE.selectedTableId === undefined || window.STATE.selectedTableId === '') {
+      window.STATE.selectedTableId = sortedTables[0] ? sortedTables[0].id : 1;
     }
 
-    const tableId = parseInt(window.STATE.selectedTableId || 1);
-    const tables = window.DB.get('tables', []);
-    const table = tables.find(t => t.id === tableId);
+    const tableId = window.STATE.selectedTableId;
+    const table = sortedTables.find(t => String(t.id) === String(tableId));
     const isPaymentTabVisible = (table && table.status === 'payment_due') || window.STATE.managerBillingSubTab === 'payment';
 
     const isAdmin = window.STATE.currentUser && window.STATE.currentUser.role === 'admin';
@@ -205,12 +206,13 @@ const billingPage = {
     tableSelect.innerHTML = tables.map(t => {
       const activeOrd = window.DB.get('active_orders', {})[t.id];
       const prefix = activeOrd ? '● ' : '○ ';
-      return `<option value="${t.id}" ${t.id === parseInt(window.STATE.selectedTableId) ? 'selected' : ''}>${prefix}${t.number} (${t.capacity} Pax)</option>`;
+      return `<option value="${t.id}" ${String(t.id) === String(window.STATE.selectedTableId) ? 'selected' : ''}>${prefix}${t.number} (${t.capacity} Pax)</option>`;
     }).join('');
 
     tableSelect.addEventListener('change', (e) => {
       billingPage.cancelKOTSend();
-      window.STATE.selectedTableId = parseInt(e.target.value);
+      const rawVal = e.target.value;
+      window.STATE.selectedTableId = /^\d+$/.test(rawVal) ? Number(rawVal) : rawVal;
       window.DB.set('state_selectedTableId', window.STATE.selectedTableId);
       billingPage.loadTableData();
       // Re-render active orders list so selected table floats to top
@@ -258,6 +260,7 @@ const billingPage = {
         
         // Auto-focus the search menu when opening Quick Order Pad
         setTimeout(() => {
+          if (window.STATE.activeTab !== 'billing') return;
           const searchInput = document.getElementById('global-search-input');
           if (searchInput) searchInput.focus();
         }, 50);

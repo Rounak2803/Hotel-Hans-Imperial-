@@ -39,7 +39,7 @@ const tablesPage = {
             const keyLabel = tableShortcuts[idx] || '';
 
             return `
-              <div class="floor-table ${statusClass}" onclick="tablesPage.redirectToBilling(${t.id}, 'new')">
+              <div class="floor-table ${statusClass}" onclick="tablesPage.redirectToBilling('${String(t.id)}', 'new')">
                 <div class="ft-number" style="display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%;">
                   <span>${t.number}</span>
                   ${keyLabel ? `<kbd style="font-size: 0.7rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; font-family: var(--font-mono); color: var(--text-muted); flex-shrink: 0;">${keyLabel}</kbd>` : ''}
@@ -137,16 +137,29 @@ const tablesPage = {
     }
   },
 
+  _focusTimer: null,
+
   redirectToBilling: (tableId, subtab) => {
     window.utils.hideModal();
-    window.STATE.selectedTableId = tableId;
-    window.DB.set('state_selectedTableId', tableId);
-    window.STATE.managerBillingSubTab = subtab;
-    window.DB.set('state_managerBillingSubTab', subtab);
+    if (tablesPage._focusTimer) {
+      clearTimeout(tablesPage._focusTimer);
+      tablesPage._focusTimer = null;
+    }
+
+    const rawTables = window.DB.get('tables', []);
+    const matched = rawTables.find(t => String(t.id) === String(tableId));
+    const resolvedId = matched ? matched.id : (/^\d+$/.test(String(tableId)) ? Number(tableId) : tableId);
+
+    window.STATE.selectedTableId = resolvedId;
+    window.DB.set('state_selectedTableId', resolvedId);
+    window.STATE.managerBillingSubTab = subtab || 'new';
+    window.DB.set('state_managerBillingSubTab', window.STATE.managerBillingSubTab);
     window.app.route('billing');
 
-    // Access the search tab input immediately
-    setTimeout(() => {
+    // Focus global search bar only while still on billing
+    tablesPage._focusTimer = setTimeout(() => {
+      tablesPage._focusTimer = null;
+      if (window.STATE.activeTab !== 'billing') return;
       const searchInput = document.getElementById('global-search-input');
       if (searchInput) {
         searchInput.focus();

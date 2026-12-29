@@ -331,64 +331,70 @@ const app = {
       window.addEventListener('keydown', (e) => {
       const key = e.key;
 
-      // Type-to-search: letters and digits focus the global search and insert
-      // the pressed character when focus is outside editable controls.
-      // Let table shortcut keys (1-9, 0, Q, W, E, ...) work directly on the Table Status screen.
-      if (/^[a-z0-9]$/i.test(key) && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) {
-        if (window.STATE.activeTab === 'tables') {
+      // Table Status Tab specific shortcuts (1-9, 0, Numpad 0-9, then QWERTY keys matching sorted display order)
+      if (window.STATE.activeTab === 'tables' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && !e.isComposing) {
+        const activeEl = document.activeElement;
+        const isEditable = activeEl && (
+          activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
+          activeEl.tagName === 'SELECT' || activeEl.isContentEditable
+        );
+        const modal = document.getElementById('global-modal');
+        const isModalOpen = modal && !modal.classList.contains('hidden');
+
+        if (!isEditable && !isModalOpen) {
+          const code = String(e.code || '');
+          let pressedKey = String(key || '').toUpperCase();
+          if (/^Numpad([0-9])$/.test(code)) {
+            pressedKey = code.slice('Numpad'.length);
+          } else if (/^Digit([0-9])$/.test(code)) {
+            pressedKey = code.slice('Digit'.length);
+          }
+
           const shortcutKeys = Array.isArray(window.TABLE_SHORTCUT_KEYS)
             ? window.TABLE_SHORTCUT_KEYS
             : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'];
-          const tablesCount = window.DB.get('tables', []).length;
-          const idx = shortcutKeys.indexOf(key.toUpperCase());
-          if (idx >= 0 && idx < tablesCount) {
-            // Fall through to Table Status shortcut handler below
-          } else {
-            const searchInput = document.getElementById('global-search-input');
-            const activeEl = document.activeElement;
-            const isEditable = activeEl && (
-              activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
-              activeEl.tagName === 'SELECT' || activeEl.isContentEditable
-            );
-            const modal = document.getElementById('global-modal');
-            const isModalOpen = modal && !modal.classList.contains('hidden');
-            if (searchInput && activeEl !== searchInput && !isEditable && !isModalOpen) {
-              const start = Number.isInteger(searchInput.selectionStart)
-                ? searchInput.selectionStart
-                : searchInput.value.length;
-              const end = Number.isInteger(searchInput.selectionEnd)
-                ? searchInput.selectionEnd
-                : searchInput.value.length;
+          const tableIndex = shortcutKeys.indexOf(pressedKey);
+
+          if (tableIndex >= 0) {
+            const rawTables = window.DB.get('tables', []);
+            const tables = typeof window.sortTables === 'function' ? window.sortTables(rawTables) : rawTables;
+            const table = tables[tableIndex];
+            if (table) {
               e.preventDefault();
-              searchInput.focus();
-              searchInput.setRangeText(key, start, end, 'end');
-              searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+              e.stopPropagation();
+              if (window.tablesPage && typeof window.tablesPage.redirectToBilling === 'function') {
+                window.tablesPage.redirectToBilling(table.id, 'new');
+              }
               return;
             }
           }
-        } else {
-          const searchInput = document.getElementById('global-search-input');
-          const activeEl = document.activeElement;
-          const isEditable = activeEl && (
-            activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
-            activeEl.tagName === 'SELECT' || activeEl.isContentEditable
-          );
-          const modal = document.getElementById('global-modal');
-          const isModalOpen = modal && !modal.classList.contains('hidden');
+        }
+      }
 
-          if (searchInput && activeEl !== searchInput && !isEditable && !isModalOpen) {
-            const start = Number.isInteger(searchInput.selectionStart)
-              ? searchInput.selectionStart
-              : searchInput.value.length;
-            const end = Number.isInteger(searchInput.selectionEnd)
-              ? searchInput.selectionEnd
-              : searchInput.value.length;
-            e.preventDefault();
-            searchInput.focus();
-            searchInput.setRangeText(key, start, end, 'end');
-            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-            return;
-          }
+      // Type-to-search: letters and digits focus the global search and insert
+      // the pressed character when focus is outside editable controls.
+      if (/^[a-z0-9]$/i.test(key) && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing && window.STATE.activeTab !== 'tables') {
+        const searchInput = document.getElementById('global-search-input');
+        const activeEl = document.activeElement;
+        const isEditable = activeEl && (
+          activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
+          activeEl.tagName === 'SELECT' || activeEl.isContentEditable
+        );
+        const modal = document.getElementById('global-modal');
+        const isModalOpen = modal && !modal.classList.contains('hidden');
+
+        if (searchInput && activeEl !== searchInput && !isEditable && !isModalOpen) {
+          const start = Number.isInteger(searchInput.selectionStart)
+            ? searchInput.selectionStart
+            : searchInput.value.length;
+          const end = Number.isInteger(searchInput.selectionEnd)
+            ? searchInput.selectionEnd
+            : searchInput.value.length;
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.setRangeText(key, start, end, 'end');
+          searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
         }
       }
       
@@ -528,8 +534,7 @@ const app = {
         const tabSequence = ['active', 'new'];
         const tables = window.DB.get('tables', []);
         const activeOrders = window.DB.get('active_orders', {});
-        const selectedTableId = parseInt(window.STATE.selectedTableId);
-        const selectedTable = tables.find(t => t.id === selectedTableId);
+        const selectedTable = tables.find(t => String(t.id) === String(window.STATE.selectedTableId));
         const hasPaymentTab = selectedTable && selectedTable.status === 'payment_due';
         if (hasPaymentTab) tabSequence.push('payment');
 
@@ -690,36 +695,6 @@ const app = {
         return;
       }
 
-      // Table Status Tab specific shortcuts (1-9, 0, then QWERTY keys matching sorted display order)
-      if (window.STATE.activeTab === 'tables' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
-        const activeEl = document.activeElement;
-        const isEditable = activeEl && (
-          activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
-          activeEl.tagName === 'SELECT' || activeEl.isContentEditable
-        );
-        const modal = document.getElementById('global-modal');
-        const isModalOpen = modal && !modal.classList.contains('hidden');
-        if (isEditable || isModalOpen) return;
-
-        const pressedKey = String(e.key || '').toUpperCase();
-        const shortcutKeys = Array.isArray(window.TABLE_SHORTCUT_KEYS)
-          ? window.TABLE_SHORTCUT_KEYS
-          : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'];
-        const tableIndex = shortcutKeys.indexOf(pressedKey);
-
-        if (tableIndex >= 0) {
-          const rawTables = window.DB.get('tables', []);
-          const tables = typeof window.sortTables === 'function' ? window.sortTables(rawTables) : rawTables;
-          const table = tables[tableIndex];
-          if (table) {
-            e.preventDefault();
-            if (window.tablesPage && typeof window.tablesPage.redirectToBilling === 'function') {
-              window.tablesPage.redirectToBilling(table.id, 'new');
-            }
-          }
-        }
-        return;
-      }
     });
       window.STATE.keydownHandlerRegistered = true;
     }
@@ -744,6 +719,23 @@ const app = {
     }
 
     window.DB.set('state_activeTab', window.STATE.activeTab);
+
+    // Clear focus from the top search bar when switching out of Billing so
+    // Table Status shortcuts (1-9, 0, Numpad, QWERTY) never type into search.
+    if (window.STATE.activeTab !== 'billing') {
+      if (window.tablesPage && window.tablesPage._focusTimer) {
+        clearTimeout(window.tablesPage._focusTimer);
+        window.tablesPage._focusTimer = null;
+      }
+      const searchInput = document.getElementById('global-search-input');
+      if (searchInput && document.activeElement === searchInput) {
+        searchInput.blur();
+      }
+      if (window.STATE.activeTab === 'tables' && searchInput) {
+        searchInput.value = '';
+        window.STATE.billingSearchQuery = '';
+      }
+    }
 
     // Update active state in sidebar
     app.closeMobileSidebar();
