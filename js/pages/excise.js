@@ -369,7 +369,7 @@ const excisePage = {
                   const periodTxt = pMode === 'daily' ? selectedDate : pMode === 'monthly' ? selectedMonth : `${selQ} ${selQY}`;
                   
                   let nestedLogs = g.logs.slice().reverse().map(l => `
-                    <tr class="${toggleClass}" style="display: none; background: rgba(0,0,0,0.02);">
+                    <tr class="${toggleClass}" style="display: none; background: var(--bg-secondary);">
                       <td style="padding-left: 20px; font-size: 0.85em; color: var(--text-secondary);">Entry #${l.id}</td>
                       <td style="font-size: 0.85em; color: var(--text-secondary);">${l.date}</td>
                       <td style="font-size: 0.85em; color: var(--text-secondary);">↳ Bill wise log</td>
@@ -403,7 +403,7 @@ const excisePage = {
                         <button class="btn btn-outline btn-sm" onclick="
                           document.querySelectorAll('.flr-log-row.hidden').forEach(el => el.classList.remove('hidden'));
                           document.getElementById('flr-show-more-row').classList.add('hidden');
-                        ">View All Brands (${groupList.length - maxVisible} more) ⬇️</button>
+                        ">View All Brands (${groupList.length - maxVisible} more) </button>
                       </td>
                     </tr>
                   `;

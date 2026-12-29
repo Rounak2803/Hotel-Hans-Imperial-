@@ -17,9 +17,9 @@ const tablesPage = {
         <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
           <h3 class="card-title">Live Floor Seating</h3>
           <div style="display: flex; gap: 12px; font-size: 0.8rem; font-weight: 600;">
-            <span style="color: var(--success);">🟢 Available: ${availableCount}</span>
-            <span style="color: var(--danger);">🔴 Occupied: ${occupiedCount}</span>
-            <span>📊 Total Covers: ${totalCount}</span>
+            <span style="color: var(--success);">Available: ${availableCount}</span>
+            <span style="color: var(--danger);">Occupied: ${occupiedCount}</span>
+            <span>Total Covers: ${totalCount}</span>
           </div>
         </div>
       </div>
@@ -31,15 +31,15 @@ const tablesPage = {
             const hasOrd = activeOrders[t.id];
             const statusClass = t.status; // available, occupied, reserved, payment_due
             const amountText = hasOrd ? window.utils.formatCurrency(t.amount) : '';
-            const timeText = t.time ? `🕒 ${t.time}` : '';
-            const waiterText = t.waiter ? `👤 Waiter: ${t.waiter}` : '';
+            const timeText = t.time ? `${t.time}` : '';
+            const waiterText = t.waiter ? `Waiter: ${t.waiter}` : '';
             const keyLabel = tableShortcuts[idx] || '';
 
             return `
               <div class="floor-table ${statusClass}" onclick="tablesPage.redirectToBilling(${t.id}, 'new')">
                 <div class="ft-number" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                  <span>${t.number.toLowerCase() === 'counter' ? '🏪' : '🍽️'} ${t.number}</span>
-                  <kbd style="font-size: 0.65rem; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.15); padding: 1px 4px; border-radius: 3px; font-family: monospace; font-weight: normal; color: var(--text-secondary);">${keyLabel}</kbd>
+                  <span>${t.number}</span>
+                  <kbd style="font-size: 0.7rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; font-family: var(--font-mono); color: var(--text-muted);">${keyLabel}</kbd>
                 </div>
                 <div class="ft-capacity">${t.capacity} Seater</div>
                 <div class="ft-status">${t.status === 'payment_due' ? 'Payment Due, Bill Printed' : t.status}</div>
@@ -90,7 +90,7 @@ const tablesPage = {
             <div class="teo-items" style="max-height: 250px;">
               ${order.items.map(item => `
                 <div class="teo-item" style="border-bottom: 1px solid var(--border-light);">
-                  <span class="teo-emoji">${item.emoji}</span>
+                  <span class="teo-emoji">${window.utils.getInitial(item.name)}</span>
                   <span class="teo-name"><strong>${item.name}</strong> <span style="font-size:0.68rem; color:var(--text-muted);">#${item.id}</span></span>
                   <span class="teo-qty-badge">x${item.qty}</span>
                   <span class="teo-price">${window.utils.formatCurrency(item.price * item.qty)}</span>
@@ -113,7 +113,7 @@ const tablesPage = {
 
       const footerHtml = `
         <button class="btn btn-secondary" onclick="utils.hideModal()">Close</button>
-        <button class="btn btn-primary" onclick="tablesPage.redirectToBilling(${tableId}, 'active')">📋 View/Modify Order</button>
+        <button class="btn btn-primary" onclick="tablesPage.redirectToBilling(${tableId}, 'active')">View/Modify Order</button>
       `;
 
       window.utils.showModal(`Ongoing Orders: Table ${tableId}`, bodyHtml, footerHtml);
@@ -127,7 +127,7 @@ const tablesPage = {
 
       const footerHtml = `
         <button class="btn btn-secondary" onclick="utils.hideModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="tablesPage.redirectToBilling(${tableId}, 'new')">🍽️ Start Order</button>
+        <button class="btn btn-primary" onclick="tablesPage.redirectToBilling(${tableId}, 'new')">Start Order</button>
       `;
 
       window.utils.showModal(`Empty Table: Table ${tableId}`, bodyHtml, footerHtml);

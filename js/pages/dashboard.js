@@ -29,7 +29,9 @@ const dashboardPage = {
             <span class="stat-label">Today's Revenue</span>
             <span class="stat-val" style="color: var(--success);">${window.utils.formatCurrency(todayRevenue)}</span>
           </div>
-          <span class="stat-icon">💰</span>
+          <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/><path d="M16 12h5"/><circle cx="16" cy="12" r="2"/></svg>
+          </span>
         </div>
 
         <!-- Occupancy Card -->
@@ -38,7 +40,9 @@ const dashboardPage = {
             <span class="stat-label">Table Occupancy</span>
             <span class="stat-val" style="color: var(--accent);">${occupiedTables}/${tables.length} (${occupancyRate}%)</span>
           </div>
-          <span class="stat-icon">🛋️</span>
+          <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          </span>
         </div>
 
         <!-- Pending KOT Card -->
@@ -47,7 +51,9 @@ const dashboardPage = {
             <span class="stat-label">Pending KOTs</span>
             <span class="stat-val" style="color: var(--info);">${pendingKots} Active</span>
           </div>
-          <span class="stat-icon">🍳</span>
+          <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h1v11"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3z"/></svg>
+          </span>
         </div>
 
         <!-- Low Stock Card -->
@@ -56,7 +62,9 @@ const dashboardPage = {
             <span class="stat-label">Low Stock Items</span>
             <span class="stat-val" style="${lowStockCount > 0 ? 'color: var(--danger);' : 'color: var(--text-secondary);'}">${lowStockCount} Flags</span>
           </div>
-          <span class="stat-icon">📦</span>
+          <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          </span>
         </div>
       </div>
 
@@ -109,7 +117,7 @@ const dashboardPage = {
           </div>
           <div style="display: flex; flex-direction: column; gap: 10px; max-height: 250px; overflow-y: auto; padding-right: 4px;">
             ${kots.filter(k => k.status === 'pending').length === 0 ? `
-              <div style="text-align: center; padding: 40px; color: var(--text-muted); font-size: 0.85rem;">🍳 No pending KOT tickets currently in queue.</div>
+              <div style="text-align: center; padding: 40px; color: var(--text-muted); font-size: 0.85rem;">No pending KOT tickets currently in queue.</div>
             ` : kots.filter(k => k.status === 'pending').slice(0, 5).map(k => `
               <div style="background: var(--bg-secondary); border: 1px solid var(--border); padding: 12px; border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center;">
                 <div>

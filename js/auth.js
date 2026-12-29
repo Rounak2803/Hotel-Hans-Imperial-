@@ -5,20 +5,46 @@
 const auth = {
   // Check if credentials are valid and log user in
   login: (username, password) => {
-    const users = window.DB.get('users', []);
-    const user = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+    const cleanUsername = (username || '').trim();
+    const cleanPassword = (password || '').trim();
+
+    if (!cleanUsername || !cleanPassword) {
+      if (window.utils && typeof window.utils.showToast === 'function') {
+        window.utils.showToast('Please enter both username and password!', 'warning');
+      }
+      return false;
+    }
+
+    let users = window.DB.get('users', null);
+    if (!users || !Array.isArray(users) || users.length === 0) {
+      users = [
+        { username: 'admin', password: '123', role: 'admin', name: 'System Admin' },
+        { username: 'manager', password: '123', role: 'manager', name: 'Duty Manager' },
+        { username: 'cashier', password: '123', role: 'cashier', name: 'Cashier Head' },
+        { username: 'kitchen', password: '123', role: 'kitchen', name: 'Head Chef' }
+      ];
+      window.DB.set('users', users, true);
+    }
+
+    const user = users.find(u => 
+      u && u.username && u.password &&
+      u.username.trim().toLowerCase() === cleanUsername.toLowerCase() && 
+      u.password.trim() === cleanPassword
+    );
 
     if (user) {
       window.STATE.currentUser = {
         username: user.username,
         role: user.role,
-        name: user.name
+        name: user.name || user.username
       };
       
       // Persist session
       window.DB.set('session_user', window.STATE.currentUser);
       
-      utils.showToast(`Welcome back, ${user.name}!`, 'success');
+      if (window.utils && typeof window.utils.showToast === 'function') {
+        window.utils.showToast(`Welcome back, ${user.name || user.username}!`, 'success');
+      }
       
       // Default views based on roles
       if (user.role === 'kitchen') {
@@ -36,7 +62,9 @@ const auth = {
       }
       return true;
     } else {
-      utils.showToast('Invalid Username or Password!', 'error');
+      if (window.utils && typeof window.utils.showToast === 'function') {
+        window.utils.showToast('Invalid Username or Password!', 'error');
+      }
       return false;
     }
   },
@@ -50,7 +78,9 @@ const auth = {
     window.STATE.selectedTableId = null;
     window.STATE.activeOrderItems = [];
     
-    utils.showToast('Logged out successfully', 'info');
+    if (window.utils && typeof window.utils.showToast === 'function') {
+      window.utils.showToast('Logged out successfully', 'info');
+    }
     auth.checkSession();
   },
 
@@ -73,9 +103,10 @@ const auth = {
       const name = document.querySelector('.user-name');
       const role = document.querySelector('.user-role');
       
-      if (avatar) avatar.innerText = window.STATE.currentUser.name.split(' ').map(n => n[0]).join('');
-      if (name) name.innerText = window.STATE.currentUser.name;
-      if (role) role.innerText = window.STATE.currentUser.role.toUpperCase();
+      const displayName = window.STATE.currentUser.name || window.STATE.currentUser.username || 'User';
+      if (avatar) avatar.innerText = displayName.split(' ').map(n => n[0]).join('').toUpperCase();
+      if (name) name.innerText = displayName;
+      if (role) role.innerText = (window.STATE.currentUser.role || '').toUpperCase();
     }
   },
 

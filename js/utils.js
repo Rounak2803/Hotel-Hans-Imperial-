@@ -11,6 +11,13 @@ const utils = {
     });
   },
 
+  // Return a clean single-letter monogram for a product/item name
+  getInitial: (name) => {
+    const clean = String(name || '').trim();
+    const match = clean.match(/[a-zA-Z0-9]/);
+    return match ? match[0].toUpperCase() : 'I';
+  },
+
   // Display animated toast notification
   showToast: (message, type = 'success') => {
     let container = document.querySelector('.toast-container');
@@ -22,15 +29,7 @@ const utils = {
 
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
-    
-    // Choose icon based on type
-    let icon = '🔔';
-    if (type === 'success') icon = '✅';
-    if (type === 'error') icon = '❌';
-    if (type === 'warning') icon = '⚠️';
-    if (type === 'info') icon = 'ℹ️';
-
-    toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+    toast.innerHTML = `<span class="toast-dot" aria-hidden="true"></span> <span>${message}</span>`;
     container.appendChild(toast);
 
     // Auto remove toast
@@ -143,22 +142,27 @@ const utils = {
     return `${year}-${month}-${day}`;
   },
 
-  // Format stock quantities cleanly (handles fractional bottles & ml)
+  // Format stock quantities cleanly. Bottle-based stock is shown as whole
+  // bottles plus leftover millilitres instead of a decimal bottle count.
   formatStockDisplay: (qty, unit = 'Bottle', bottleSizeMl = 750) => {
     const val = parseFloat(qty || 0);
     if (isNaN(val) || val <= 0) return `0 ${unit}(s)`;
-    if (Number.isInteger(val)) {
-      return `${val} ${unit}(s)`;
+
+    const isBottleUnit = unit === 'Bottle' || unit === 'Peg';
+    if (!isBottleUnit) {
+      return `${Number.isInteger(val) ? val : val.toFixed(2)} ${unit}(s)`;
     }
-    // If fractional (e.g. 9.92 bottles)
-    const wholeBottles = Math.floor(val);
-    const remMl = Math.round((val - wholeBottles) * bottleSizeMl);
-    if (wholeBottles > 0 && remMl > 0) {
-      return `${wholeBottles} ${unit}(s) + ${remMl} ml (${val.toFixed(2)})`;
-    } else if (remMl > 0) {
-      return `${remMl} ml (${val.toFixed(2)} ${unit})`;
-    }
-    return `${val.toFixed(2)} ${unit}(s)`;
+
+    const size = parseFloat(bottleSizeMl) || 750;
+    const totalMl = Math.round(val * size);
+    const wholeBottles = Math.floor(totalMl / size);
+    const remMl = totalMl % size;
+    const wholeLabel = `${wholeBottles} ${unit}${wholeBottles === 1 ? '' : 's'}`;
+
+    if (wholeBottles > 0 && remMl > 0) return `${wholeLabel} + ${remMl} ml`;
+    if (wholeBottles > 0) return wholeLabel;
+    if (remMl > 0) return `${remMl} ml`;
+    return `0 ${unit}(s)`;
   },
 
   // Get active business date (falls back to device date if not set)

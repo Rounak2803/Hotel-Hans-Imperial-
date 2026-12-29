@@ -49,28 +49,28 @@ const itemmasterPage = {
             <span class="stat-label">Total Catalog Items</span>
             <span class="stat-val">${totalCount} Items</span>
           </div>
-          <span class="stat-icon">📋</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Food & Beverage Items</span>
             <span class="stat-val" style="color: var(--accent);">${foodCount} Items</span>
           </div>
-          <span class="stat-icon">🍔</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Bar Items</span>
             <span class="stat-val" style="color: var(--primary);">${barCount} Items</span>
           </div>
-          <span class="stat-icon">🍷</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Active Categories</span>
             <span class="stat-val">${categories.length} Categories</span>
           </div>
-          <span class="stat-icon">🏷️</span>
+          
         </div>
       </div>
 
@@ -78,14 +78,14 @@ const itemmasterPage = {
       <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
           <div>
-            <h3 class="card-title" style="margin: 0; font-size: 1.15rem;">📋 Unified Item Master Directory</h3>
+            <h3 class="card-title" style="margin: 0; font-size: 1.15rem;">Unified Item Master Directory</h3>
             <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">
               Complete catalog view of all food and bar menu items. Admin users can edit selling prices directly.
             </p>
           </div>
 
           <button class="btn btn-primary" onclick="itemmasterPage.openNewItemModal()" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
-            ➕ Register New Item
+            Register New Item
           </button>
         </div>
 
@@ -96,9 +96,9 @@ const itemmasterPage = {
           <div style="display: flex; align-items: center; gap: 8px;">
             <label style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Department:</label>
             <div style="display: flex; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; gap: 3px;">
-              <button class="itemmaster-dept-btn ${deptFilter === 'all' ? 'active' : ''}" data-dept="all" style="padding: 5px 12px; font-size: 0.8rem; font-weight: 700; border: none; background: ${deptFilter === 'all' ? 'var(--primary)' : 'transparent'}; color: ${deptFilter === 'all' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">🏷️ All (${totalCount})</button>
-              <button class="itemmaster-dept-btn ${deptFilter === 'food' ? 'active' : ''}" data-dept="food" style="padding: 5px 12px; font-size: 0.8rem; font-weight: 700; border: none; background: ${deptFilter === 'food' ? 'var(--accent)' : 'transparent'}; color: ${deptFilter === 'food' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">🍔 Food (${foodCount})</button>
-              <button class="itemmaster-dept-btn ${deptFilter === 'bar' ? 'active' : ''}" data-dept="bar" style="padding: 5px 12px; font-size: 0.8rem; font-weight: 700; border: none; background: ${deptFilter === 'bar' ? 'var(--primary)' : 'transparent'}; color: ${deptFilter === 'bar' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">🍷 Bar (${barCount})</button>
+              <button class="itemmaster-dept-btn ${deptFilter === 'all' ? 'active' : ''}" data-dept="all" style="padding: 5px 12px; font-size: 0.8rem; font-weight: 700; border: none; background: ${deptFilter === 'all' ? 'var(--primary)' : 'transparent'}; color: ${deptFilter === 'all' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">All (${totalCount})</button>
+              <button class="itemmaster-dept-btn ${deptFilter === 'food' ? 'active' : ''}" data-dept="food" style="padding: 5px 12px; font-size: 0.8rem; font-weight: 700; border: none; background: ${deptFilter === 'food' ? 'var(--accent)' : 'transparent'}; color: ${deptFilter === 'food' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">Food (${foodCount})</button>
+              <button class="itemmaster-dept-btn ${deptFilter === 'bar' ? 'active' : ''}" data-dept="bar" style="padding: 5px 12px; font-size: 0.8rem; font-weight: 700; border: none; background: ${deptFilter === 'bar' ? 'var(--primary)' : 'transparent'}; color: ${deptFilter === 'bar' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">Bar (${barCount})</button>
             </div>
           </div>
 
@@ -113,7 +113,7 @@ const itemmasterPage = {
 
           <!-- Search Bar -->
           <div class="search-bar" style="max-width: 280px; width: 100%;">
-            <span>🔍</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <input type="text" id="itemmaster-search-input" value="${window.STATE.itemMasterSearchQuery}" placeholder="Search code or item name...">
           </div>
         </div>
@@ -168,7 +168,7 @@ const itemmasterPage = {
                     <td><strong style="color: var(--primary); font-family: monospace; font-size: 0.95rem;">#${p.id}</strong></td>
                     <td>
                       <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 1.25rem;">${p.emoji || '🍽️'}</span>
+                        <span class="pc-emoji" style="width: 28px; height: 28px; font-size: 0.72rem;">${window.utils.getInitial(p.name)}</span>
                         <div style="display: flex; flex-direction: column;">
                           <strong style="font-size: 0.95rem; color: var(--text-primary);">${p.name}</strong>
                           <span style="font-size: 0.72rem; color: var(--text-muted);">${window.utils.getMarathiName(p.name)}</span>
@@ -177,13 +177,13 @@ const itemmasterPage = {
                     </td>
                     <td>
                       <span class="badge ${p.isBar ? 'badge-primary' : 'badge-warning'}">
-                        ${p.isBar ? '🍷 Bar' : '🍔 Food'}
+                        ${p.isBar ? 'Bar' : 'Food'}
                       </span>
                     </td>
                     <td><span style="font-weight: 600;">${p.category}</span></td>
                     <td><span style="color: var(--text-secondary); font-size: 0.85rem;">${measureText}</span></td>
                     <td>
-                      <strong style="color: #10b881; font-size: 1.05rem;">
+                      <strong style="color: var(--accent); font-size: 1.05rem;">
                         ${window.utils.formatCurrency(p.price)}
                       </strong>
                     </td>
@@ -192,11 +192,11 @@ const itemmasterPage = {
                     <td style="text-align: center;">
                       ${isAdmin ? `
                         <button class="btn btn-sm btn-outline" onclick="itemmasterPage.openEditItemModal('${p.id}')" style="display: inline-flex; align-items: center; gap: 4px; font-weight: 600; padding: 4px 10px;">
-                          ✏️ Edit Price
+                          Edit Price
                         </button>
                       ` : `
                         <button class="btn btn-sm btn-outline" disabled title="Admin privilege required to edit price" style="opacity: 0.5; cursor: not-allowed;">
-                          ✏️ Edit Price
+                          Edit Price
                         </button>
                       `}
                     </td>
@@ -214,6 +214,7 @@ const itemmasterPage = {
   },
 
   bindEvents: (container) => {
+    if (!container || typeof container.querySelectorAll !== 'function') return;
     // Dept buttons
     const deptBtns = container.querySelectorAll('.itemmaster-dept-btn');
     deptBtns.forEach(btn => {
@@ -253,8 +254,8 @@ const itemmasterPage = {
 
     const bodyHtml = `
       <form id="edit-item-price-form" style="display: flex; flex-direction: column; gap: 14px; padding: 6px 0;">
-        <div style="display: flex; align-items: center; gap: 12px; background: var(--bg-secondary); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-          <span style="font-size: 2.5rem;">${product.emoji || '🍽️'}</span>
+        <div style="display: flex; align-items: center; gap: 12px; background: var(--surface-hover); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+          <span class="pc-emoji" style="width: 48px; height: 48px; font-size: 1.2rem;">${window.utils.getInitial(product.name)}</span>
           <div>
             <h4 style="margin: 0; font-size: 1.2rem; font-weight: 700;">${product.name}</h4>
             <span style="font-size: 0.85rem; color: var(--primary); font-family: monospace; font-weight: 700;">Item Code: #${product.id}</span>
@@ -269,8 +270,8 @@ const itemmasterPage = {
 
         <div class="form-row">
           <div class="form-group" style="flex: 1;">
-            <label for="edit-item-price" style="font-weight: 700; color: #10b881;">Selling Price (₹)</label>
-            <input type="number" id="edit-item-price" step="1" min="0" value="${product.price}" required style="width: 100%; box-sizing: border-box; padding: 8px 12px; font-size: 1.1rem; font-weight: 700; color: #10b881;">
+            <label for="edit-item-price" style="font-weight: 600; color: var(--accent);">Selling Price (₹)</label>
+            <input type="number" id="edit-item-price" step="1" min="0" value="${product.price}" required style="width: 100%; box-sizing: border-box; padding: 8px 12px; font-size: 1.1rem; font-weight: 700; color: var(--accent);">
           </div>
           <div class="form-group" style="flex: 1;">
             <label for="edit-item-category" style="font-weight: 700;">Category</label>
@@ -278,24 +279,17 @@ const itemmasterPage = {
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group" style="flex: 1;">
-            <label for="edit-item-unit" style="font-weight: 700;">Unit</label>
-            <select id="edit-item-unit" style="width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary);">
-              <option value="Bottle" ${product.unit === 'Bottle' ? 'selected' : ''}>Bottle</option>
-              <option value="Portion" ${product.unit === 'Portion' ? 'selected' : ''}>Portion</option>
-              <option value="Piece" ${product.unit === 'Piece' ? 'selected' : ''}>Piece</option>
-              <option value="Peg" ${product.unit === 'Peg' ? 'selected' : ''}>Peg</option>
-              <option value="Glass" ${product.unit === 'Glass' ? 'selected' : ''}>Glass</option>
-              <option value="Plate" ${product.unit === 'Plate' ? 'selected' : ''}>Plate</option>
-              <option value="Qty" ${product.unit === 'Qty' ? 'selected' : ''}>Qty</option>
-            </select>
-          </div>
-
-          <div class="form-group" style="flex: 1;">
-            <label for="edit-item-emoji" style="font-weight: 700;">Emoji Symbol</label>
-            <input type="text" id="edit-item-emoji" value="${product.emoji || '🍽️'}" style="width: 100%; box-sizing: border-box; padding: 8px 12px;">
-          </div>
+        <div class="form-group">
+          <label for="edit-item-unit" style="font-weight: 600;">Unit</label>
+          <select id="edit-item-unit" style="width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text-primary);">
+            <option value="Bottle" ${product.unit === 'Bottle' ? 'selected' : ''}>Bottle</option>
+            <option value="Portion" ${product.unit === 'Portion' ? 'selected' : ''}>Portion</option>
+            <option value="Piece" ${product.unit === 'Piece' ? 'selected' : ''}>Piece</option>
+            <option value="Peg" ${product.unit === 'Peg' ? 'selected' : ''}>Peg</option>
+            <option value="Glass" ${product.unit === 'Glass' ? 'selected' : ''}>Glass</option>
+            <option value="Plate" ${product.unit === 'Plate' ? 'selected' : ''}>Plate</option>
+            <option value="Qty" ${product.unit === 'Qty' ? 'selected' : ''}>Qty</option>
+          </select>
         </div>
 
         <div class="form-group" id="edit-item-bottle-size-group" style="${isBottleItem ? 'display: block;' : 'display: none;'}">
@@ -316,7 +310,7 @@ const itemmasterPage = {
 
     const footerHtml = `
       <button class="btn btn-secondary" onclick="utils.hideModal()">Cancel</button>
-      <button class="btn btn-primary" id="edit-item-save-btn" style="background: linear-gradient(135deg, var(--primary), var(--primary-hover)); font-weight: 600;">💾 Save Product & Update Price</button>
+      <button class="btn btn-primary" id="edit-item-save-btn">Save Product &amp; Update Price</button>
     `;
 
     window.utils.showModal(`Edit Item Profile & Price - #${product.id}`, bodyHtml, footerHtml);
@@ -354,7 +348,6 @@ const itemmasterPage = {
       const newPrice = parseFloat(document.getElementById('edit-item-price').value);
       const newCat = document.getElementById('edit-item-category').value.trim();
       const newUnit = document.getElementById('edit-item-unit').value;
-      const newEmoji = document.getElementById('edit-item-emoji').value.trim();
 
       if (!newName || isNaN(newPrice) || newPrice < 0 || !newCat) {
         window.utils.showToast('Please enter a valid item name, price, and category.', 'warning');
@@ -375,14 +368,13 @@ const itemmasterPage = {
       product.price = newPrice;
       product.category = newCat;
       product.unit = newUnit;
-      product.emoji = newEmoji || product.emoji || '🍽️';
       if (product.isBar || newUnit === 'Bottle' || newUnit === 'Peg') {
         product.bottleSizeMl = newBottleSize;
       }
 
       window.DB.set('products', products);
       window.utils.hideModal();
-      window.utils.showToast(`Item #${product.id} updated! Price: ₹${oldPrice} ➔ ${window.utils.formatCurrency(newPrice)}`, 'success');
+      window.utils.showToast(`Item #${product.id} updated! Price: ₹${oldPrice} → ${window.utils.formatCurrency(newPrice)}`, 'success');
 
       // Refresh Item Master
       const mainArea = document.getElementById('main-content-area');

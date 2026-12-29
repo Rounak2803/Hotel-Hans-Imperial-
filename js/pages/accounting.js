@@ -51,21 +51,21 @@ const accountingPage = {
             <span class="stat-label">Total Inflow (Credits)</span>
             <span class="stat-val" style="color: var(--success);">${window.utils.formatCurrency(credits)}</span>
           </div>
-          <span class="stat-icon">📈</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Total Outflow (Debits)</span>
             <span class="stat-val" style="color: var(--danger);">${window.utils.formatCurrency(debits)}</span>
           </div>
-          <span class="stat-icon">📉</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Net Ledger Balance</span>
             <span class="stat-val" style="color: ${netBalance >= 0 ? 'var(--accent)' : 'var(--danger)'};">${window.utils.formatCurrency(netBalance)}</span>
           </div>
-          <span class="stat-icon">⚖️</span>
+          
         </div>
       </div>
 
@@ -173,7 +173,7 @@ const accountingPage = {
               </select>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-full">📝 Log Ledger Entry</button>
+            <button type="submit" class="btn btn-primary btn-full">Log Ledger Entry</button>
           </form>
         </div>
       </div>

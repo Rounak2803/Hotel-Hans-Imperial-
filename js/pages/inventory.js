@@ -17,21 +17,21 @@ const inventoryPage = {
             <span class="stat-label">Total Stock Items</span>
             <span class="stat-val">${products.length} Items</span>
           </div>
-          <span class="stat-icon">📦</span>
+          
         </div>
-        <div class="card stat-card" onclick="inventoryPage.showLowStockModal()" style="cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='var(--shadow-md)';" onmouseout="this.style.transform='none'; this.style.boxShadow='var(--shadow-sm)';">
+        <div class="card stat-card stat-card-clickable" role="button" tabindex="0" onclick="inventoryPage.showLowStockModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inventoryPage.showLowStockModal();}">
           <div class="stat-info">
             <span class="stat-label">Low Stock Flags</span>
             <span class="stat-val" style="color: ${lowStockItems.length > 0 ? 'var(--danger)' : 'var(--success)'};">${lowStockItems.length} items</span>
           </div>
-          <span class="stat-icon">⚠️</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Stock Logs Entries</span>
             <span class="stat-val">${logs.length} records</span>
           </div>
-          <span class="stat-icon">📄</span>
+          
         </div>
       </div>
 
@@ -41,8 +41,8 @@ const inventoryPage = {
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
             <h3 class="card-title">Stock Ledger</h3>
             ${window.STATE.currentUser && window.STATE.currentUser.role === 'admin'
-              ? `<button class="btn btn-primary" onclick="inventoryPage.openBulkTransferModal()" style="display: inline-flex; align-items: center; gap: 6px;">📤 Transfer Stock to Counter [Ctrl+Enter]</button>`
-              : `<button class="btn btn-outline" disabled title="Admin privilege required" style="display: inline-flex; align-items: center; gap: 6px; opacity: 0.5; cursor: not-allowed;">📤 Transfer Stock to Counter</button>`
+              ? `<button class="btn btn-primary" onclick="inventoryPage.openBulkTransferModal()" style="display: inline-flex; align-items: center; gap: 6px;">Transfer Stock to Counter [Ctrl+Enter]</button>`
+              : `<button class="btn btn-outline" disabled title="Admin privilege required" style="display: inline-flex; align-items: center; gap: 6px; opacity: 0.5; cursor: not-allowed;">Transfer Stock to Counter</button>`
             }
           </div>
           <div class="table-wrap" style="max-height: 400px; overflow-y: auto;">
@@ -54,7 +54,6 @@ const inventoryPage = {
                   <th>Category</th>
                   <th>Warehouse Stock</th>
                   <th>Bar Counter Stock</th>
-                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -64,6 +63,11 @@ const inventoryPage = {
                   
                   const isLowCounter = (p.counterStock || 0) <= 10;
                   const counterStockStyle = isLowCounter ? 'color: var(--danger); font-weight:700;' : 'color: var(--success); font-weight:700;';
+                  const counterStockDisplay = window.utils.formatStockDisplay(
+                    p.counterStock || 0,
+                    p.unit || 'Bottle',
+                    p.bottleSizeMl || 750
+                  );
 
                   return `
                     <tr>
@@ -71,10 +75,7 @@ const inventoryPage = {
                       <td><strong>${p.name}</strong></td>
                       <td>${p.category}</td>
                       <td style="${warehouseStockStyle}">${p.stock} ${p.unit || 'Bottle'}(s)</td>
-                      <td style="${counterStockStyle}">${p.counterStock || 0} ${p.unit || 'Bottle'}(s)</td>
-                      <td>
-                        <button class="btn btn-sm btn-outline" onclick="inventoryPage.openQuickTopup('${p.id}')">Topup</button>
-                      </td>
+                      <td style="${counterStockStyle}">${counterStockDisplay}</td>
                     </tr>
                   `;
                 }).join('')}
@@ -168,7 +169,7 @@ const inventoryPage = {
                 </div>
               </div>
 
-              <button type="submit" class="btn btn-primary btn-full">📥 Log Intake Batch</button>
+              <button type="submit" class="btn btn-primary btn-full">Log Intake Batch</button>
             </form>
           </div>
 
@@ -236,18 +237,12 @@ const inventoryPage = {
                 <input type="text" id="prod-custom-category" placeholder="Enter custom category name" style="width: 100%; box-sizing: border-box; padding: 6px 10px;">
               </div>
 
-              <div class="form-row">
-                <div class="form-group" style="flex: 1;">
-                  <label for="prod-price">Selling Price (₹)</label>
-                  <input type="number" id="prod-price" min="0" required placeholder="Menu Price" style="width: 100%; box-sizing: border-box; padding: 6px 10px;">
-                </div>
-                <div class="form-group" style="flex: 1;">
-                  <label for="prod-emoji">Emoji Symbol</label>
-                  <input type="text" id="prod-emoji" placeholder="e.g. 🍺 (defaults to 🍺 or 🍲)" style="width: 100%; box-sizing: border-box; padding: 6px 10px;">
-                </div>
+              <div class="form-group">
+                <label for="prod-price">Selling Price (₹)</label>
+                <input type="number" id="prod-price" min="0" required placeholder="Menu price" style="width: 100%; box-sizing: border-box; padding: 6px 10px;">
               </div>
 
-              <button type="submit" class="btn btn-primary btn-full">➕ Register Product & Add to Menu</button>
+              <button type="submit" class="btn btn-primary btn-full">Register Product &amp; Add to Menu</button>
             </form>
           </div>
         </div>
@@ -419,7 +414,7 @@ const inventoryPage = {
     if (lowStockItems.length === 0) {
       bodyHtml = `
         <div style="text-align: center; padding: 30px 10px;">
-          <span style="font-size: 3rem; display: block; margin-bottom: 10px;">✅</span>
+          
           <p style="font-size: 1.1rem; font-weight: 600; color: var(--success); margin: 0;">All stock items are sufficiently stocked (above 10 units)!</p>
         </div>
       `;
@@ -442,13 +437,18 @@ const inventoryPage = {
                 ${lowStockItems.map(p => {
                   const isLowCounter = (p.counterStock || 0) <= 10;
                   const counterColor = isLowCounter ? 'var(--danger)' : 'var(--success)';
+                  const counterStockDisplay = window.utils.formatStockDisplay(
+                    p.counterStock || 0,
+                    p.unit || 'Bottle',
+                    p.bottleSizeMl || 750
+                  );
                   return `
                     <tr>
                       <td>#${p.id}</td>
                       <td><strong>${p.name}</strong></td>
                       <td>${p.category}</td>
                       <td style="text-align: right; color: var(--danger); font-weight: 700;">${p.stock} ${p.unit || 'Bottle'}(s)</td>
-                      <td style="text-align: right; color: ${counterColor}; font-weight: 700;">${p.counterStock || 0} ${p.unit || 'Bottle'}(s)</td>
+                      <td style="text-align: right; color: ${counterColor}; font-weight: 700;">${counterStockDisplay}</td>
                     </tr>
                   `;
                 }).join('')}
@@ -464,220 +464,6 @@ const inventoryPage = {
     `;
 
     utils.showModal('Low Stock Items Alert', bodyHtml, footerHtml);
-  },
-
-  openQuickTopup: (pid) => {
-    const products = window.DB.get('products', []);
-    const product = products.find(p => p.id === pid);
-    if (!product) return;
-
-    const registeredSuppliers = window.DB.get('suppliers', []);
-
-    const bodyHtml = `
-      <div style="display: flex; flex-direction: column; gap: 14px;">
-        <div style="display: flex; align-items: center; gap: 12px; background: var(--bg-secondary); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-          <span style="font-size: 2.2rem;">${product.emoji || '📦'}</span>
-          <div>
-            <h4 style="margin: 0; font-size: 1.15rem; font-weight: 700;">${product.name}</h4>
-            <span style="font-size: 0.82rem; color: var(--primary); font-family: monospace; font-weight: 700;">Item Code: #${product.id}</span>
-            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
-              Warehouse Stock: <strong style="color: var(--success);">${window.utils.formatStockDisplay(product.stock, product.unit || 'Bottle', product.bottleSizeMl || 750)}</strong>
-            </div>
-          </div>
-        </div>
-
-        <form id="quick-topup-form" style="display: flex; flex-direction: column; gap: 12px;">
-          <div class="form-row">
-            <div class="form-group" style="flex: 1;">
-              <label for="topup-qty" style="font-weight: 700;">Quantity to Add (${product.unit || 'Bottle'})</label>
-              <input type="number" id="topup-qty" min="1" value="10" required style="width: 100%; box-sizing: border-box; padding: 6px 10px; font-weight: 700; font-size: 1.05rem;">
-            </div>
-            <div class="form-group" style="flex: 1;">
-              <label for="topup-price" style="font-weight: 700;">Cost Rate per Unit (₹)</label>
-              <input type="number" id="topup-price" min="0" step="1" placeholder="₹ Purchase Price" style="width: 100%; box-sizing: border-box; padding: 6px 10px; font-weight: 700; font-size: 1.05rem;">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="topup-supplier" style="font-weight: 700;">Supplier Details</label>
-            <select id="topup-supplier" required style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); font-weight: 600;">
-              <option value="">-- Select Registered Supplier --</option>
-              ${registeredSuppliers.map(s => `<option value="${s.name}">${s.name} (${s.contact || 'Registered Supplier'})</option>`).join('')}
-              <option value="custom">[Add New Supplier...]</option>
-            </select>
-            <input type="text" id="topup-custom-supplier" placeholder="Enter New Supplier Name" style="display: none; margin-top: 6px; width: 100%; box-sizing: border-box; padding: 6px 10px;">
-          </div>
-
-          <div class="form-row">
-            <div class="form-group" style="flex: 1;">
-              <label for="topup-invoice" style="font-weight: 700;">Invoice / Bill Number</label>
-              <input type="text" id="topup-invoice" required placeholder="e.g. INV-${Math.floor(1000 + Math.random() * 9000)}" style="width: 100%; box-sizing: border-box; padding: 6px 10px;">
-            </div>
-            <div class="form-group" style="flex: 1;">
-              <label for="topup-paymode" style="font-weight: 700;">Payment Mode</label>
-              <select id="topup-paymode" style="width: 100%; box-sizing: border-box; padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); font-weight: 600;">
-                <option value="Cash">Cash</option>
-                <option value="UPI">UPI</option>
-                <option value="Cheque">Cheque</option>
-                <option value="Credit">Credit / Pending</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group" id="topup-ref-group" style="display: none;">
-            <label id="topup-ref-label" for="topup-ref" style="font-weight: 700;">Reference Number</label>
-            <input type="text" id="topup-ref" placeholder="Cheque / UTR number" style="width: 100%; box-sizing: border-box; padding: 6px 10px;">
-          </div>
-        </form>
-      </div>
-    `;
-
-    const footerHtml = `
-      <button class="btn btn-secondary" onclick="utils.hideModal()">Cancel</button>
-      <button class="btn btn-primary" id="quick-topup-save-btn" style="background: linear-gradient(135deg, var(--primary), var(--primary-hover)); font-weight: 600;">📥 Log Topup & Update Stock</button>
-    `;
-
-    utils.showModal(`Stock Topup Intake - #${product.id}`, bodyHtml, footerHtml);
-
-    // Toggle custom supplier field
-    const supplierSelect = document.getElementById('topup-supplier');
-    const customSupplierInput = document.getElementById('topup-custom-supplier');
-    if (supplierSelect && customSupplierInput) {
-      supplierSelect.addEventListener('change', () => {
-        if (supplierSelect.value === 'custom') {
-          customSupplierInput.style.display = 'block';
-          customSupplierInput.required = true;
-          customSupplierInput.focus();
-        } else {
-          customSupplierInput.style.display = 'none';
-          customSupplierInput.required = false;
-        }
-      });
-    }
-
-    // Toggle payment ref field
-    const paymodeSelect = document.getElementById('topup-paymode');
-    const refGroup = document.getElementById('topup-ref-group');
-    const refLabel = document.getElementById('topup-ref-label');
-    if (paymodeSelect && refGroup && refLabel) {
-      paymodeSelect.addEventListener('change', () => {
-        const val = paymodeSelect.value;
-        if (val === 'UPI' || val === 'Cheque') {
-          refGroup.style.display = 'block';
-          refLabel.innerText = val === 'UPI' ? 'UTR Number' : 'Cheque Number';
-        } else {
-          refGroup.style.display = 'none';
-        }
-      });
-    }
-
-    document.getElementById('quick-topup-save-btn').addEventListener('click', () => {
-      const qty = parseInt(document.getElementById('topup-qty').value);
-      const price = parseFloat(document.getElementById('topup-price').value || 0);
-      let supplierName = supplierSelect.value;
-      if (supplierName === 'custom') {
-        supplierName = customSupplierInput.value.trim();
-      }
-      const invoiceNo = document.getElementById('topup-invoice').value.trim();
-      const paymentMode = paymodeSelect.value;
-      const referenceNo = document.getElementById('topup-ref').value.trim();
-
-      if (isNaN(qty) || qty <= 0) {
-        utils.showToast('Please enter a valid quantity to add.', 'warning');
-        return;
-      }
-
-      if (!supplierName) {
-        utils.showToast('Please select or specify a supplier name.', 'warning');
-        return;
-      }
-
-      if (!invoiceNo) {
-        utils.showToast('Please enter an invoice/bill number for stock logging.', 'warning');
-        return;
-      }
-
-      // 1. Update product stock
-      product.stock += qty;
-      window.DB.set('products', products);
-
-      const logDate = window.utils.getBusinessDate();
-      const logId = window.utils.generateId('L');
-      const totalCost = price * qty;
-
-      // 2. Log in inventory_logs
-      const logs = window.DB.get('inventory_logs', []);
-      logs.push({
-        id: logId,
-        date: logDate,
-        name: product.name,
-        qty: qty,
-        price: price,
-        supplier: supplierName,
-        type: 'in',
-        invoiceNo: invoiceNo,
-        paymentMode: paymentMode,
-        referenceNo: referenceNo
-      });
-      window.DB.set('inventory_logs', logs);
-
-      // 3. If cost > 0, log debit transaction in accounting ledger
-      if (totalCost > 0) {
-        const ledger = window.DB.get('accounting', []);
-        ledger.push({
-          id: window.utils.generateId('T'),
-          date: logDate,
-          description: `Stock Topup: ${product.name} x${qty} (Supp: ${supplierName}, Inv: ${invoiceNo})`,
-          type: 'debit',
-          category: 'Inventory Cost',
-          amount: totalCost
-        });
-        window.DB.set('accounting', ledger);
-      }
-
-      // 4. Log in supplier_logs
-      const supplierLogs = window.DB.get('supplier_logs', []);
-      supplierLogs.push({
-        id: window.utils.generateId('S'),
-        date: logDate,
-        supplierName: supplierName,
-        productName: product.name,
-        qty: qty,
-        amount: totalCost,
-        invoiceNo: invoiceNo,
-        paymentMode: paymentMode,
-        referenceNo: referenceNo
-      });
-      window.DB.set('supplier_logs', supplierLogs);
-
-      // 5. Save custom supplier to supplier list if newly added
-      if (supplierSelect.value === 'custom' && supplierName) {
-        const currentSups = window.DB.get('suppliers', []);
-        if (!currentSups.some(s => s.name.toLowerCase() === supplierName.toLowerCase())) {
-          currentSups.push({
-            id: window.utils.generateId('SUP-'),
-            name: supplierName,
-            contact: '',
-            address: ''
-          });
-          window.DB.set('suppliers', currentSups);
-        }
-      }
-
-      utils.hideModal();
-      utils.showToast(`Stock topup logged! ${product.name} (+${qty} ${product.unit || 'Bottle'}) from ${supplierName}`, 'success');
-
-      // Refresh inventory page view
-      const mainArea = document.getElementById('main-content-area');
-      if (mainArea && window.STATE.activeTab === 'inventory') {
-        inventoryPage.render(mainArea);
-      }
-      
-      // Update sidebar notification badges
-      if (window.app && typeof window.app.renderSidebar === 'function') {
-        window.app.renderSidebar();
-      }
-    });
   },
 
   saveStockIntake: () => {
@@ -787,19 +573,7 @@ const inventoryPage = {
       }
     }
 
-    // Update emoji placeholder dynamically
-    const emojiInput = document.getElementById('prod-emoji');
-    if (emojiInput) {
-      let placeholderEmoji = '🍲';
-      if (type === 'bar') placeholderEmoji = '🍺';
-      else if (type === 'snacks') placeholderEmoji = '🍿';
-      else if (type === 'dessert') placeholderEmoji = '🍰';
-      else if (type === 'cold drinks') placeholderEmoji = '🥤';
-      else if (type === 'tobacco') placeholderEmoji = '🚬';
-      emojiInput.placeholder = `e.g. ${placeholderEmoji} (default)`;
-    }
-
-
+    // Update category options dynamically
     const products = window.DB.get('products', []);
     const categories = Array.from(new Set(products.filter(p => !!p.isBar === isBar).map(p => p.category))).sort();
 
@@ -863,7 +637,6 @@ const inventoryPage = {
     const customCat = document.getElementById('prod-custom-category').value.trim();
     const price = parseFloat(document.getElementById('prod-price').value);
     const stock = 0;
-    const emoji = document.getElementById('prod-emoji').value.trim();
 
     if (!name || isNaN(price)) {
       utils.showToast('Please fill out all required fields.', 'warning');
@@ -910,19 +683,11 @@ const inventoryPage = {
       nextId = (Math.max(...ids) + 1).toString();
     }
 
-    let defaultEmoji = '🍲';
-    if (type === 'bar') defaultEmoji = '🍺';
-    else if (type === 'snacks') defaultEmoji = '🍿';
-    else if (type === 'dessert') defaultEmoji = '🍰';
-    else if (type === 'cold drinks') defaultEmoji = '🥤';
-    else if (type === 'tobacco') defaultEmoji = '🚬';
-
     const newProd = {
       id: nextId,
       name: name,
       category: category,
       price: price,
-      emoji: emoji || defaultEmoji,
       isBar: isBar,
       stock: stock,
       unit: unit,
@@ -979,7 +744,7 @@ const inventoryPage = {
               <label style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase;">Quantity</label>
               <input type="number" id="bulk-transfer-qty" min="1" value="1" style="width: 100%; box-sizing: border-box; padding: 6px 10px;">
             </div>
-            <button class="btn btn-primary" id="bulk-transfer-add-btn" style="padding: 7px 16px; font-weight: 700;">➕ Add to List</button>
+            <button class="btn btn-primary" id="bulk-transfer-add-btn" style="padding: 7px 16px; font-weight: 700;">Add to List</button>
           </div>
         </div>
 
@@ -993,7 +758,7 @@ const inventoryPage = {
 
     const footerHtml = `
       <button class="btn btn-secondary" onclick="utils.hideModal()">Cancel [Esc]</button>
-      <button class="btn btn-primary" id="bulk-transfer-confirm-btn" style="font-weight: 700;">📤 Confirm Bulk Transfer [F12]</button>
+      <button class="btn btn-primary" id="bulk-transfer-confirm-btn" style="font-weight: 700;">Confirm Bulk Transfer [F12]</button>
     `;
 
     utils.showModal('Bulk Stock Transfer to Bar Counter', bodyHtml, footerHtml);
@@ -1086,7 +851,7 @@ const inventoryPage = {
         if (currentTotalQty > product.stock) {
           const bodyHtml = `
             <div style="text-align: center; padding: 20px 10px;">
-              <span style="font-size: 3.5rem; display: block; margin-bottom: 15px;">🚫</span>
+              
               <h3 style="color: var(--danger); font-size: 1.8rem; margin: 0 0 10px 0; font-weight: 800; letter-spacing: 0.5px;">INSUFFICIENT WAREHOUSE STOCK</h3>
               <p style="font-size: 1.2rem; line-height: 1.5; color: var(--text-primary); margin: 0 0 10px 0; font-weight: 600;">
                 Cannot transfer <span style="color: var(--danger); font-size: 1.35rem;">${currentTotalQty} units</span> of <strong style="color: var(--accent);">${product.name}</strong>

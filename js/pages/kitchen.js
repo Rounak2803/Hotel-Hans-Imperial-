@@ -34,13 +34,13 @@ const kitchenPage = {
     const html = `
       <div class="billing-tab-bar" style="margin-bottom: 20px; display: flex; gap: 8px;">
         <button class="btab-btn ${window.STATE.kitchenSubTab === 'active' ? 'active' : ''}" id="btn-ktab-active">
-          👨‍🍳 Active Queue (${activeKots.length})
+          Active Queue (${activeKots.length})
         </button>
         <button class="btab-btn ${window.STATE.kitchenSubTab === 'cancelled' ? 'active' : ''}" id="btn-ktab-cancelled">
-          🛑 Cancelled Tickets (${cancelledKots.length})
+          Cancelled Tickets (${cancelledKots.length})
         </button>
         <button class="btab-btn ${window.STATE.kitchenSubTab === 'history' ? 'active' : ''}" id="btn-ktab-history">
-          📋 KOT History
+          KOT History
         </button>
       </div>
 
@@ -86,8 +86,8 @@ const kitchenPage = {
       return `
         <div style="grid-column: 1/-1; text-align: center; padding: 60px; color: var(--text-muted); font-size: 0.95rem;">
           ${isActiveQueue 
-            ? '👨‍🍳 All clear! No pending orders for the kitchen right now.' 
-            : '🛑 No cancelled KOTs found in history.'}
+            ? 'All clear! No pending orders for the kitchen right now.' 
+            : 'No cancelled KOTs found in history.'}
         </div>
       `;
     }
@@ -115,7 +115,7 @@ const kitchenPage = {
           <div class="kot-items">
             ${k.items.map(item => `
               <div class="kot-item" style="${k.status === 'cancelled' ? 'text-decoration: line-through; opacity: 0.6;' : ''}">
-                <span class="kot-item-name">${item.emoji} ${item.name}</span>
+                <span class="kot-item-name">${item.name}</span>
                 <span class="kot-item-qty">x${item.qty}</span>
               </div>
             `).join('')}
@@ -130,14 +130,14 @@ const kitchenPage = {
           <div class="kot-actions" style="display: flex; flex-direction: column; gap: 6px;">
             ${(k.status === 'pending' || k.status === 'cooking') ? `
               <button class="btn btn-sm btn-success btn-full" style="font-weight: 600;" onclick="kitchenPage.updateStatus('${k.id}', 'dispatched')">
-                ✔️ Done / Serve
+                Done / Serve
               </button>
               <button class="btn btn-sm btn-outline btn-full text-danger" onclick="kitchenPage.cancelKOT('${k.id}')" style="color: var(--danger); border-color: rgba(239, 68, 68, 0.4);">
-                🗑️ Cancel Order / KOT
+                Cancel Order / KOT
               </button>
             ` : `
               <div style="text-align: center; color: var(--danger); font-weight: bold; font-size: 0.85rem; padding: 6px; letter-spacing: 0.5px;">
-                🛑 CANCELLED
+                CANCELLED
               </div>
             `}
           </div>
@@ -164,17 +164,17 @@ const kitchenPage = {
     const totalCount = dayKots.length;
 
     const filterBarHtml = `
-      <div style="display: flex; gap: 10px; margin-bottom: 20px; grid-column: 1 / -1; background: rgba(255,255,255,0.01); padding: 10px 15px; border-radius: var(--radius-md); border: 1px solid var(--border); align-items: center; justify-content: space-between; flex-wrap: wrap; width: 100%;">
+      <div style="display: flex; gap: 10px; margin-bottom: 20px; grid-column: 1 / -1; background: var(--bg-secondary); padding: 10px 15px; border-radius: var(--radius-md); border: 1px solid var(--border); align-items: center; justify-content: space-between; flex-wrap: wrap; width: 100%;">
         <div style="font-size: 0.85rem; font-weight: bold; color: var(--text-secondary);">History Status Filter:</div>
         <div style="display: flex; gap: 8px;">
           <button class="btn btn-sm ${filter === 'all' ? 'btn-primary' : 'btn-secondary'}" onclick="kitchenPage.setHistoryFilter('all')" style="display: inline-flex; align-items: center; gap: 4px;">
-            📋 Combined (${totalCount})
+            Combined (${totalCount})
           </button>
           <button class="btn btn-sm ${filter === 'dispatched' ? 'btn-primary' : 'btn-secondary'}" onclick="kitchenPage.setHistoryFilter('dispatched')" style="display: inline-flex; align-items: center; gap: 4px; color: ${filter === 'dispatched' ? '#fff' : 'var(--success)'}; border-color: rgba(16, 185, 129, 0.3);">
-            🟢 Dispatched (${dispatchedCount})
+            Dispatched (${dispatchedCount})
           </button>
           <button class="btn btn-sm ${filter === 'cancelled' ? 'btn-primary' : 'btn-secondary'}" onclick="kitchenPage.setHistoryFilter('cancelled')" style="display: inline-flex; align-items: center; gap: 4px; color: ${filter === 'cancelled' ? '#fff' : 'var(--danger)'}; border-color: rgba(239, 68, 68, 0.3);">
-            🛑 Cancelled (${cancelledCount})
+            Cancelled (${cancelledCount})
           </button>
         </div>
       </div>
@@ -191,7 +191,7 @@ const kitchenPage = {
     if (filteredKots.length === 0) {
       listHtml = `
         <div style="grid-column: 1/-1; text-align: center; padding: 60px; color: var(--text-muted); font-size: 0.95rem;">
-          📋 No ${filter !== 'all' ? filter : ''} KOTs found for ${targetDate}.
+          No ${filter !== 'all' ? filter : ''} KOTs found for ${targetDate}.
         </div>
       `;
     } else {
@@ -233,7 +233,7 @@ const kitchenPage = {
           <div class="kot-items">
             ${k.items.map(item => `
               <div class="kot-item" style="${k.status === 'cancelled' ? 'text-decoration: line-through; opacity: 0.6;' : ''}">
-                <span class="kot-item-name">${item.emoji} ${item.name}</span>
+                <span class="kot-item-name">${item.name}</span>
                 <span class="kot-item-qty">x${item.qty}</span>
               </div>
             `).join('')}
@@ -247,7 +247,7 @@ const kitchenPage = {
 
           <div class="kot-actions" style="margin-top: auto; display: flex; flex-direction: column; gap: 6px;">
             <button class="btn btn-sm btn-outline btn-full" onclick="kitchenPage.reprintKOTById('${k.id}')">
-              🖨️ Re-print KOT Slip
+              Re-print KOT Slip
             </button>
           </div>
         </div>
@@ -313,7 +313,7 @@ const kitchenPage = {
 
   printKOT: (kot) => {
     const isCancelled = kot.status === 'cancelled';
-    const titleText = isCancelled ? '🛑 KOT CANCELLED 🛑' : 'KITCHEN ORDER TICKET (KOT)';
+    const titleText = isCancelled ? 'KOT CANCELLED' : 'KITCHEN ORDER TICKET (KOT)';
     const titleStyle = isCancelled 
       ? 'color: #ef4444; border: 2px solid #ef4444; padding: 4px; font-weight: 800; font-size: 1.25rem;' 
       : 'font-weight: 800; font-size: 1.1rem;';

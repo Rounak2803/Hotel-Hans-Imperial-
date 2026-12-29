@@ -47,7 +47,7 @@ const settingsPage = {
               <input type="text" id="set-backup-path" placeholder="e.g. C:\MyBackups (Defaults to Desktop if empty or invalid)" value="${settings.backupPath || ''}">
             </div>
 
-            <button type="submit" class="btn btn-primary" style="margin-top: 10px;">💾 Save Configurations</button>
+            <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Save Configurations</button>
           </form>
         </div>
 
@@ -73,7 +73,7 @@ const settingsPage = {
             <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
               <input type="file" id="backup-restore-file" accept=".json" style="display: none;">
               <button type="button" class="btn btn-outline btn-full" id="btn-trigger-restore" style="font-weight: 600; width: 100%;">
-                📥 Restore Backup File
+                Restore Backup File
               </button>
             </div>
 
@@ -85,14 +85,14 @@ const settingsPage = {
             </p>
 
             <button class="btn btn-danger btn-full" id="btn-wipe-db" style="margin-top: auto;">
-              🗑️ Factory Reset Database
+              Factory Reset Database
             </button>
           </div>
 
           <!-- EOD Operations Card -->
           <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
             <div class="card-header">
-              <h3 class="card-title">☀️ End of Day (EOD) Operations</h3>
+              <h3 class="card-title">End of Day (EOD) Operations</h3>
             </div>
             <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 12px;">
               <div style="background: var(--bg-secondary); border: 1px solid var(--border); padding: 12px; border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center;">
@@ -108,11 +108,11 @@ const settingsPage = {
               </p>
 
               <div style="display: flex; gap: 10px; margin-top: 8px;">
-                <button class="btn btn-primary" id="btn-roll-eod" style="flex: 1; background: linear-gradient(135deg, #f59e0b, #d97706); border: none; font-weight: 600;">
-                  ☀️ Perform End of Day
+                <button class="btn btn-primary" id="btn-roll-eod" style="flex: 1; background: var(--warning); border: 1px solid var(--warning); font-weight: 600;">
+                  Perform End of Day
                 </button>
                 <button class="btn btn-outline" id="btn-sync-date" style="font-weight: 600;" title="Sync with actual calendar date">
-                  🔄 Sync Date
+                  Sync Date
                 </button>
               </div>
             </div>

@@ -207,27 +207,27 @@ const reportsPage = {
     const html = `
       <!-- Top Date Filter Card -->
       <div class="card" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; flex-wrap: wrap; gap: 12px;">
-        <h3 class="card-title" style="margin: 0; font-size: 1.05rem;">📊 Reports & Operations Analytics</h3>
+        <h3 class="card-title" style="margin: 0; font-size: 1.05rem;">Reports & Operations Analytics</h3>
         
         <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
           <!-- Department Filter Segmented Control -->
           <div style="display: flex; align-items: center; gap: 8px;">
             <label style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">Department:</label>
             <div class="dept-segmented-control" style="display: flex; background: var(--border-light); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px; gap: 2px;">
-              <button class="dept-filter-btn ${deptFilter === 'all' ? 'active' : ''}" data-dept="all" style="padding: 4px 12px; font-size: 0.78rem; font-weight: 700; border: none; background: ${deptFilter === 'all' ? 'var(--primary)' : 'transparent'}; color: ${deptFilter === 'all' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">🏷️ All</button>
-              <button class="dept-filter-btn ${deptFilter === 'food' ? 'active' : ''}" data-dept="food" style="padding: 4px 12px; font-size: 0.78rem; font-weight: 700; border: none; background: ${deptFilter === 'food' ? 'var(--accent)' : 'transparent'}; color: ${deptFilter === 'food' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">🍔 Food</button>
-              <button class="dept-filter-btn ${deptFilter === 'bar' ? 'active' : ''}" data-dept="bar" style="padding: 4px 12px; font-size: 0.78rem; font-weight: 700; border: none; background: ${deptFilter === 'bar' ? 'var(--primary)' : 'transparent'}; color: ${deptFilter === 'bar' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">🍷 Bar</button>
+              <button class="dept-filter-btn ${deptFilter === 'all' ? 'active' : ''}" data-dept="all" style="padding: 4px 12px; font-size: 0.78rem; font-weight: 700; border: none; background: ${deptFilter === 'all' ? 'var(--primary)' : 'transparent'}; color: ${deptFilter === 'all' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">All</button>
+              <button class="dept-filter-btn ${deptFilter === 'food' ? 'active' : ''}" data-dept="food" style="padding: 4px 12px; font-size: 0.78rem; font-weight: 700; border: none; background: ${deptFilter === 'food' ? 'var(--accent)' : 'transparent'}; color: ${deptFilter === 'food' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">Food</button>
+              <button class="dept-filter-btn ${deptFilter === 'bar' ? 'active' : ''}" data-dept="bar" style="padding: 4px 12px; font-size: 0.78rem; font-weight: 700; border: none; background: ${deptFilter === 'bar' ? 'var(--primary)' : 'transparent'}; color: ${deptFilter === 'bar' ? '#fff' : 'var(--text-secondary)'}; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">Bar</button>
             </div>
           </div>
 
           <div style="display: flex; align-items: center; gap: 8px;">
             <label for="report-filter-mode-select" style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">Filter Mode:</label>
             <select id="report-filter-mode-select" style="padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); font-family: sans-serif; font-size: 0.85rem; cursor: pointer; font-weight: 600;">
-              <option value="daily" ${mode === 'daily' ? 'selected' : ''}>📅 Daily</option>
-              <option value="range" ${mode === 'range' ? 'selected' : ''}>🗓️ Date Range</option>
-              <option value="monthly" ${mode === 'monthly' ? 'selected' : ''}>📊 Monthly</option>
-              <option value="quarterly" ${mode === 'quarterly' ? 'selected' : ''}>📈 Quarterly</option>
-              <option value="annual" ${mode === 'annual' ? 'selected' : ''}>📅 Annual</option>
+              <option value="daily" ${mode === 'daily' ? 'selected' : ''}>Daily</option>
+              <option value="range" ${mode === 'range' ? 'selected' : ''}>Date Range</option>
+              <option value="monthly" ${mode === 'monthly' ? 'selected' : ''}>Monthly</option>
+              <option value="quarterly" ${mode === 'quarterly' ? 'selected' : ''}>Quarterly</option>
+              <option value="annual" ${mode === 'annual' ? 'selected' : ''}>Annual</option>
             </select>
           </div>
           
@@ -242,21 +242,21 @@ const reportsPage = {
             <span class="stat-val">${totalBills} Bills</span>
             <span style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; font-weight: 600;">(Click to view list)</span>
           </div>
-          <span class="stat-icon">📄</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Cumulative Sales Gross</span>
             <span class="stat-val" style="color: var(--success);">${window.utils.formatCurrency(totalSales)}</span>
           </div>
-          <span class="stat-icon">📈</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Average Bill Size</span>
             <span class="stat-val" style="color: var(--accent);">${window.utils.formatCurrency(avgTicket)}</span>
           </div>
-          <span class="stat-icon">🏷️</span>
+          
         </div>
       </div>
 
@@ -271,8 +271,8 @@ const reportsPage = {
             <!-- Food vs Bar Progress Bar -->
             <div>
               <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; font-weight: 600;">
-                <span>🍽️ Food: ${window.utils.formatCurrency(foodSales)} (${foodPercent}%)</span>
-                <span>🍷 Bar: ${window.utils.formatCurrency(barSales)} (${barPercent}%)</span>
+                <span>Food: ${window.utils.formatCurrency(foodSales)} (${foodPercent}%)</span>
+                <span>Bar: ${window.utils.formatCurrency(barSales)} (${barPercent}%)</span>
               </div>
               <div style="height: 12px; border-radius: 6px; background: var(--bg-secondary); overflow: hidden; display: flex; border: 1px solid var(--border);">
                 <div style="width: ${foodPercent}%; background: var(--accent); transition: width 0.3s;"></div>
@@ -324,7 +324,7 @@ const reportsPage = {
                   <tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 20px;">No product sales data logged yet.</td></tr>
                 ` : bestSellers.map(b => `
                   <tr>
-                    <td><strong>${b.emoji} ${b.name}</strong></td>
+                    <td><strong>${b.name}</strong></td>
                     <td><span class="badge ${b.isBar ? 'badge-primary' : 'badge-warning'}">${b.isBar ? 'Bar' : 'Food'}</span></td>
                     <td style="font-weight: 700;">${b.qty} sold</td>
                     <td style="color: var(--accent); font-weight: 700;">${window.utils.formatCurrency(b.revenue)}</td>
@@ -389,7 +389,7 @@ const reportsPage = {
             <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
               <div>
                 <h3 class="card-title" style="display: flex; align-items: center; gap: 8px;">
-                  <span>🔍 Particular Item Sales Report</span>
+                  <span>Particular Item Sales Report</span>
                 </h3>
                 <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">
                   View total sales quantity, total revenue, and invoice breakdown for any specific menu item at any date.
@@ -405,7 +405,7 @@ const reportsPage = {
                 <div style="display: flex; align-items: center; gap: 6px;">
                   <label for="item-report-product-select" style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">Select Item:</label>
                   <select id="item-report-product-select" style="padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; min-width: 220px;">
-                    ${productsList.map(p => `<option value="${p.id}" ${p.id === selPid ? 'selected' : ''}>${p.emoji || '🍽️'} ${p.name} (#${p.id})</option>`).join('')}
+                    ${productsList.map(p => `<option value="${p.id}" ${p.id === selPid ? 'selected' : ''}>${p.name} (#${p.id})</option>`).join('')}
                   </select>
                 </div>
               </div>
@@ -415,7 +415,7 @@ const reportsPage = {
               <!-- Item Performance Header Bar -->
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 14px; background: var(--bg-secondary); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                  <span style="font-size: 2.2rem;">${selProduct.emoji || '🍽️'}</span>
+                  <span class="pc-emoji" style="width:46px;height:46px;font-size:1.15rem;">${window.utils.getInitial(selProduct.name)}</span>
                   <div>
                     <h4 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">${selProduct.name}</h4>
                     <span style="font-size: 0.8rem; color: var(--primary); font-family: monospace; font-weight: 700;">Code: #${selProduct.id} | Cat: ${selProduct.category}</span>
@@ -431,7 +431,7 @@ const reportsPage = {
 
                 <div>
                   <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Total Revenue Generated</span>
-                  <div style="font-size: 1.3rem; font-weight: 800; color: #10b881; margin-top: 2px;">
+                  <div style="font-size: 1.3rem; font-weight: 800; color: var(--accent); margin-top: 2px;">
                     ${window.utils.formatCurrency(itemTotalRevenue)}
                   </div>
                 </div>
@@ -471,7 +471,7 @@ const reportsPage = {
                         <td><strong>${b.tableName}</strong></td>
                         <td>${b.waiter}</td>
                         <td style="text-align: right; font-weight: 700; color: var(--accent);">${b.qty} unit(s)</td>
-                        <td style="text-align: right; font-weight: 700; color: #10b881;">${window.utils.formatCurrency(b.total)}</td>
+                        <td style="text-align: right; font-weight: 700; color: var(--accent);">${window.utils.formatCurrency(b.total)}</td>
                       </tr>
                     `).join('')}
                   </tbody>
@@ -654,7 +654,7 @@ const reportsPage = {
     const footerHtml = `
       ${filteredOrders.length > 0 ? `
         <button class="btn btn-secondary" onclick="reportsPage.exportInvoicesToExcel()" style="display: inline-flex; align-items: center; gap: 6px;">
-          📊 Export to Excel
+          Export to Excel
         </button>
       ` : ''}
       <button class="btn btn-primary" onclick="utils.hideModal()">Close List</button>

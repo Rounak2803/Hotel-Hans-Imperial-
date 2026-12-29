@@ -289,7 +289,7 @@ if (!localStorage.getItem('hotelpro_seeded') || isOldSeed) {
   localStorage.setItem(`hotelpro_seeded_${CURRENT_SEED_VERSION}`, 'true');
 }
 
-// Make sure Counter table exists in the tables list
+// Ensure Counter table exists in the tables list
 const currentTables = db.get('tables', []);
 if (currentTables.length > 0 && !currentTables.some(t => t.number.toLowerCase() === 'counter')) {
   const maxId = Math.max(...currentTables.map(t => t.id), 0);
@@ -297,11 +297,20 @@ if (currentTables.length > 0 && !currentTables.some(t => t.number.toLowerCase() 
   db.set('tables', currentTables, true);
 }
 
+// Ensure users array is initialized and populated with default accounts
+const currentUsers = db.get('users', null);
+if (!currentUsers || !Array.isArray(currentUsers) || currentUsers.length === 0) {
+  db.set('users', DEFAULT_USERS, true);
+}
+
 // Make sure all stock items have a counterStock value initialized
 const isStockItem = (item) => {
   if (!item) return false;
   return !!item.isBar || item.type === 'snacks' || item.type === 'dessert' || item.type === 'cold drinks' || item.type === 'tobacco';
 };
+
+const currentProducts = db.get('products', []) || [];
+let updatedProducts = false;
 
 currentProducts.forEach(p => {
   if (isStockItem(p) && p.counterStock === undefined) {

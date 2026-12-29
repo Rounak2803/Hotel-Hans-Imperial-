@@ -3,6 +3,10 @@ gradle.zip
 jdk.zip
 waiter-app.apk
 
+# Local server logs
+server-output.log
+server-error.log
+
 # Local IDE/Environment settings and caches
 .gemini/
 edge_profile/

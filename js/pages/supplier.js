@@ -31,21 +31,21 @@ const supplierPage = {
             <span class="stat-label">Registered Suppliers</span>
             <span class="stat-val">${suppliers.length} Companies</span>
           </div>
-          <span class="stat-icon">🤝</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Total Outflow (Purchases)</span>
             <span class="stat-val" style="color: var(--danger);">${window.utils.formatCurrency(totalSpend)}</span>
           </div>
-          <span class="stat-icon">📉</span>
+          
         </div>
         <div class="card stat-card">
           <div class="stat-info">
             <span class="stat-label">Ledger Transactions</span>
             <span class="stat-val">${logs.length} Records</span>
           </div>
-          <span class="stat-icon">📑</span>
+          
         </div>
       </div>
 
@@ -66,7 +66,7 @@ const supplierPage = {
                 <option value="Cheque" ${filterPayMode === 'Cheque' ? 'selected' : ''}>Cheque</option>
                 <option value="Card" ${filterPayMode === 'Card' ? 'selected' : ''}>Card</option>
               </select>
-              <button class="btn btn-sm btn-outline" onclick="supplierPage.exportToExcel()" style="padding: 4px 8px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px;">📊 Export Excel</button>
+              <button class="btn btn-sm btn-outline" onclick="supplierPage.exportToExcel()" style="padding: 4px 8px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px;"> Export Excel</button>
             </div>
           </div>
           
@@ -146,7 +146,7 @@ const supplierPage = {
                 <label for="supplier-address">Office Address</label>
                 <input type="text" id="supplier-address" required placeholder="e.g. Mumbai HQ Office">
               </div>
-              <button type="submit" class="btn btn-primary btn-full">➕ Add Supplier Profile</button>
+              <button type="submit" class="btn btn-primary btn-full">Add Supplier Profile</button>
             </form>
           </div>
 

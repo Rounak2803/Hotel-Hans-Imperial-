@@ -31,16 +31,16 @@ const billingPage = {
         <div class="left-billing-panel">
           <div class="billing-tab-bar">
             <button class="btab-btn ${window.STATE.managerBillingSubTab === 'active' ? 'active' : ''}" id="btn-subtab-active">
-              📋 Active Tables & Orders ${!isAdmin ? '<span style="font-size:0.65rem; opacity:0.6; font-weight:400;">[←]</span>' : ''}
+              Active Tables & Orders ${!isAdmin ? '<span style="font-size:0.65rem; opacity:0.6; font-weight:400;">[←]</span>' : ''}
             </button>
             ${!isAdmin ? `
             <button class="btab-btn ${window.STATE.managerBillingSubTab === 'new' ? 'active' : ''}" id="btn-subtab-new">
-              🍽️ Quick Order Pad (Menu) <span style="font-size:0.65rem; opacity:0.6; font-weight:400;">[→]</span>
+              Quick Order Pad (Menu) <span style="font-size:0.65rem; opacity:0.6; font-weight:400;">[→]</span>
             </button>
             ` : ''}
             ${!isAdmin && isPaymentTabVisible ? `
               <button class="btab-btn ${window.STATE.managerBillingSubTab === 'payment' ? 'active' : ''}" id="btn-subtab-payment">
-                💳 Settle Payment
+                Settle Payment
               </button>
             ` : ''}
           </div>
@@ -82,11 +82,11 @@ const billingPage = {
               <!-- Menu grid grouped by Food vs Bar -->
               <div id="billing-menu-scroller" style="max-height: 500px; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 20px; margin-top: 14px;">
                 <div class="food-menu-section">
-                  <h4 class="food-menu-section-title">🍽️ Food Menu</h4>
+                  <h4 class="food-menu-section-title">Food Menu</h4>
                   <div id="food-menu-grid" class="food-menu-grid"></div>
                 </div>
                 <div class="food-menu-section">
-                  <h4 class="food-menu-section-title">🍷 Bar Menu</h4>
+                  <h4 class="food-menu-section-title">Bar Menu</h4>
                   <div id="bar-menu-grid" class="food-menu-grid"></div>
                 </div>
               </div>
@@ -154,20 +154,20 @@ const billingPage = {
           <!-- Action Buttons (hidden for admin - view only) -->
           <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
             ${isAdmin ? `
-            <div style="background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.06)); border: 1.5px solid rgba(245,158,11,0.4); border-radius: 10px; padding: 14px 16px; text-align: center;">
-              <div style="font-size: 1.4rem; margin-bottom: 6px;">👁️</div>
+            <div style="background: var(--warning-soft); border: 1px solid rgba(var(--warning-rgb), 0.3); border-radius: 10px; padding: 14px 16px; text-align: center;">
+              
               <div style="font-size: 0.82rem; font-weight: 700; color: var(--warning); letter-spacing: 0.04em; text-transform: uppercase;">View-Only Mode</div>
               <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px; line-height: 1.4;">Admin accounts cannot place or modify orders. Use a cashier or waiter account to take orders.</div>
             </div>
             ` : `
             <button class="btn btn-primary btn-full" id="btn-save-kot">
-              🔥 Send KOT (Order) [F11]
+              Send KOT (Order) [F11]
             </button>
             <button class="btn btn-success btn-full hidden" id="btn-checkout-bill">
-              💵 Bill Out & Print Receipt [F12]
+              Bill Out & Print Receipt [F12]
             </button>
             <button class="btn btn-outline btn-full text-danger hidden" id="btn-cancel-order" style="color: var(--danger);">
-              🗑️ Cancel Entire Order [Shift+Del]
+              Cancel Entire Order [Shift+Del]
             </button>
             `}
           </div>
@@ -203,11 +203,12 @@ const billingPage = {
     const tables = window.DB.get('tables', []);
     tableSelect.innerHTML = tables.map(t => {
       const activeOrd = window.DB.get('active_orders', {})[t.id];
-      const prefix = activeOrd ? '🔴 ' : '🟢 ';
+      const prefix = activeOrd ? '● ' : '○ ';
       return `<option value="${t.id}" ${t.id === parseInt(window.STATE.selectedTableId) ? 'selected' : ''}>${prefix}${t.number} (${t.capacity} Pax)</option>`;
     }).join('');
 
     tableSelect.addEventListener('change', (e) => {
+      billingPage.cancelKOTSend();
       window.STATE.selectedTableId = parseInt(e.target.value);
       window.DB.set('state_selectedTableId', window.STATE.selectedTableId);
       billingPage.loadTableData();
@@ -352,11 +353,11 @@ const billingPage = {
         if (!isAdmin) {
           if (checkoutBtn) {
             checkoutBtn.classList.remove('hidden');
-            checkoutBtn.innerText = isPaymentDue ? '💵 Settle Payment [F12]' : '💵 Bill Out & Print Receipt [F12]';
+            checkoutBtn.innerText = isPaymentDue ? 'Settle Payment [F12]' : 'Bill Out & Print Receipt [F12]';
             checkoutBtn.className = isPaymentDue ? 'btn btn-warning btn-full' : 'btn btn-success btn-full';
           }
           if (cancelBtn) cancelBtn.classList.remove('hidden');
-          if (saveKotBtn) saveKotBtn.innerText = '🔥 Update KOT (Add/Change) [F11]';
+          if (saveKotBtn) saveKotBtn.innerText = 'Update KOT (Add/Change) [F11]';
         }
       } else {
         if (statusBadge) {
@@ -366,7 +367,7 @@ const billingPage = {
         if (!isAdmin) {
           if (checkoutBtn) checkoutBtn.classList.add('hidden');
           if (cancelBtn) cancelBtn.classList.add('hidden');
-          if (saveKotBtn) saveKotBtn.innerText = '🔥 Send KOT (Order) [F11]';
+          if (saveKotBtn) saveKotBtn.innerText = 'Send KOT (Order) [F11]';
         }
       }
     } else if (tableOrder) {
@@ -383,11 +384,11 @@ const billingPage = {
       if (!isAdmin) {
         if (checkoutBtn) {
           checkoutBtn.classList.remove('hidden');
-          checkoutBtn.innerText = isPaymentDue ? '💵 Settle Payment [F12]' : '💵 Bill Out & Print Receipt [F12]';
+          checkoutBtn.innerText = isPaymentDue ? 'Settle Payment [F12]' : 'Bill Out & Print Receipt [F12]';
           checkoutBtn.className = isPaymentDue ? 'btn btn-warning btn-full' : 'btn btn-success btn-full';
         }
         if (cancelBtn) cancelBtn.classList.remove('hidden');
-        if (saveKotBtn) saveKotBtn.innerText = '🔥 Update KOT (Add/Change) [F11]';
+        if (saveKotBtn) saveKotBtn.innerText = 'Update KOT (Add/Change) [F11]';
       }
     } else {
       // Table is available
@@ -402,11 +403,11 @@ const billingPage = {
       if (!isAdmin) {
         if (checkoutBtn) {
           checkoutBtn.classList.add('hidden');
-          checkoutBtn.innerText = '💵 Bill Out & Print Receipt [F12]';
+          checkoutBtn.innerText = 'Bill Out & Print Receipt [F12]';
           checkoutBtn.className = 'btn btn-success btn-full';
         }
         if (cancelBtn) cancelBtn.classList.add('hidden');
-        if (saveKotBtn) saveKotBtn.innerText = '🔥 Send KOT (Order) [F11]';
+        if (saveKotBtn) saveKotBtn.innerText = 'Send KOT (Order) [F11]';
       }
     }
 
@@ -415,11 +416,16 @@ const billingPage = {
     
     // Refresh table selectors to update prefix dots
     const tableSelect = document.getElementById('bill-table-select');
-    if (tableSelect) {
+    if (tableSelect && tableSelect.options) {
       Array.from(tableSelect.options).forEach(opt => {
+        if (!opt || !opt.value) return;
         const tId = parseInt(opt.value);
-        const hasOrd = activeOrders[tId];
-        opt.text = (hasOrd ? '🔴 ' : '🟢 ') + tables.find(tb => tb.id === tId).number;
+        if (isNaN(tId)) return;
+        const hasOrd = activeOrders && activeOrders[tId];
+        const matchingTable = tables.find(tb => tb.id === tId);
+        if (matchingTable) {
+          opt.text = (hasOrd ? '● ' : '○ ') + matchingTable.number;
+        }
       });
     }
   },
@@ -437,7 +443,7 @@ const billingPage = {
 
     list.innerHTML = window.STATE.activeOrderItems.map((item, idx) => `
       <div class="bill-item">
-        <span style="font-size: 1.1rem;">${item.emoji}</span>
+        <span class="mop-item-emoji">${window.utils.getInitial(item.name)}</span>
         <div class="bi-name">
           <div>${item.name} <span style="font-size: 0.68rem; color: var(--text-muted); display: block; font-weight: normal; margin-top: 1px;">${window.utils.getMarathiName(item.name)}</span></div>
           <span style="font-size: 0.68rem; color: var(--text-muted);">#${item.id} | ${item.category}</span>
@@ -454,7 +460,7 @@ const billingPage = {
         </div>
         `}
         <div class="bi-price">${window.utils.formatCurrency(item.price * item.qty)}</div>
-        ${isAdminView ? '' : `<div class="bi-del" onclick="billingPage.removeItem(${idx})">🗑️</div>`}
+        ${isAdminView ? '' : `<div class="bi-del" onclick="billingPage.removeItem(${idx})" title="Remove item">&times;</div>`}
       </div>
     `).join('');
   },
@@ -465,6 +471,7 @@ const billingPage = {
       utils.showToast('Admin accounts cannot modify orders.', 'warning');
       return;
     }
+    billingPage.cancelKOTSend();
     const item = window.STATE.activeOrderItems[idx];
     if (!item) return;
 
@@ -491,6 +498,7 @@ const billingPage = {
   },
 
   removeItem: (idx) => {
+    billingPage.cancelKOTSend();
     const item = window.STATE.activeOrderItems[idx];
     if (!item) return;
 
@@ -546,9 +554,9 @@ const billingPage = {
       const tableOrder = activeOrders[tableId];
 
       if (tableOrder) {
-        saveKotBtn.innerText = hasFoodItems ? '🔥 Update KOT (Add/Change) [F11]' : '💾 Save Order to Bill [F11]';
+        saveKotBtn.innerText = hasFoodItems ? 'Update KOT (Add/Change) [F11]' : 'Save Order to Bill [F11]';
       } else {
-        saveKotBtn.innerText = hasFoodItems ? '🔥 Send KOT (Order) [F11]' : '💾 Save Order to Bill [F11]';
+        saveKotBtn.innerText = hasFoodItems ? 'Send KOT (Order) [F11]' : 'Save Order to Bill [F11]';
       }
     }
   },
@@ -590,10 +598,10 @@ const billingPage = {
         const addBtnText = inScratch ? `Added (${inScratch.qty})` : 'ADD';
         const addBtnClass = inScratch ? 'added' : '';
         return `
-          <div class="food-menu-card" onclick="billingPage.addMenuProduct('${p.id}')">
+          <div class="food-menu-card" onclick="billingPage.openFoodQuantityModal('${p.id}')">
             <div class="fmc-left">
               <div class="fmc-top" style="align-items: flex-start;">
-                <span class="fmc-veg-dot" style="background: ${p.category.includes('Non-Veg') ? '#ef4444' : '#10b881'}; margin-top: 4px;"></span>
+                <span class="fmc-veg-dot" style="background: ${p.category.includes('Non-Veg') ? '#ef4444' : 'var(--accent)'}; margin-top: 4px;"></span>
                 <span class="fmc-name" style="display: flex; flex-direction: column; gap: 1px;">
                   <span>${p.name}</span>
                   <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal;">${window.utils.getMarathiName(p.name)}</span>
@@ -606,7 +614,7 @@ const billingPage = {
               </div>
             </div>
             <div class="fmc-right">
-              <span class="fmc-emoji">${p.emoji}</span>
+              <span class="fmc-emoji">${window.utils.getInitial(p.name)}</span>
               <span class="fmc-price">${window.utils.formatCurrency(p.price)}</span>
               <button class="fmc-add-btn ${addBtnClass}" data-pid="${p.id}">${addBtnText}</button>
             </div>
@@ -643,7 +651,7 @@ const billingPage = {
               </div>
             </div>
             <div class="fmc-right">
-              <span class="fmc-emoji">${p.emoji}</span>
+              <span class="fmc-emoji">${window.utils.getInitial(p.name)}</span>
               <span class="fmc-price">${window.utils.formatCurrency(p.price)}</span>
               <button class="fmc-add-btn ${addBtnClass}" data-pid="${p.id}">${addBtnText}</button>
             </div>
@@ -663,28 +671,176 @@ const billingPage = {
         billingPage.addMenuProductWithPortion(pid, portion, qty);
       });
     } else {
-      billingPage.addMenuProduct(pid, 1);
+      billingPage.openFoodQuantityModal(pid);
     }
   },
 
-  openBarPortionModal: (product, callback) => {
-    const bCapacity = product.bottleSizeMl || 750;
-    const base30mlPrice = product.pegPrice30ml || (product.unit === 'Peg' ? product.price : Math.round((product.price / bCapacity) * 30));
-    const fullBottlePrice = product.price;
+  // Ask for the total quantity of a food/dessert item before adding it to the order.
+  // When the item is already on the order sheet, the entered quantity becomes the new total.
+  openFoodQuantityModal: (pid, options = {}) => {
+    if (window.STATE.currentUser && window.STATE.currentUser.role === 'admin') {
+      utils.showToast('Admin accounts cannot place orders. Use a cashier or waiter account.', 'warning');
+      return false;
+    }
 
-    const portions = [
-      { label: '30 ml (Small Peg)', ml: 30, price: base30mlPrice },
-      { label: '60 ml (Large Peg)', ml: 60, price: base30mlPrice * 2 },
-      { label: '90 ml (3 Pegs)', ml: 90, price: base30mlPrice * 3 },
-      { label: '180 ml (Quarter / Nip)', ml: 180, price: base30mlPrice * 6 },
-      { label: '375 ml (Half Bottle)', ml: 375, price: Math.round((fullBottlePrice / bCapacity) * 375) },
-      { label: `Full Bottle (${bCapacity} ml)`, ml: bCapacity, price: fullBottlePrice }
-    ];
+    billingPage.cancelKOTSend();
+
+    const products = window.DB.get('products', []);
+    const product = products.find(p => p.id === pid);
+    if (!product) return false;
+
+    const existing = window.STATE.activeOrderItems.find(it => it.id === pid);
+    const currentQty = existing ? (Number(existing.qty) || 0) : 0;
+    const startQty = Math.max(1, currentQty);
+    const isStock = window.isStockItem(product);
+    const stockQty = product.counterStock || 0;
+    const stockText = isStock ? ` &middot; Available: ${stockQty} ${product.unit || 'units'}` : '';
+    const actionLabel = currentQty > 0 ? 'Set Quantity [Enter]' : 'Add to Order [Enter]';
+    const helpText = currentQty > 0
+      ? `Already added: ${currentQty}. Enter the new total for this order.`
+      : 'Enter how many of this item to add.';
+
+    const bodyHtml = `
+      <div style="display: flex; align-items: center; gap: 12px; background: var(--bg-secondary); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+        <span class="pc-emoji" style="width: 46px; height: 46px; font-size: 1.15rem;">${window.utils.getInitial(product.name)}</span>
+        <div>
+          <h4 style="margin: 0; font-size: 1.2rem; font-weight: 700;">${product.name}</h4>
+          <span style="font-size: 0.85rem; color: var(--primary); font-family: monospace; font-weight: 700;">Code: #${product.id}</span>
+          <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+            ${window.utils.formatCurrency(product.price)} each${stockText}
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px; background: var(--border-light); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <label for="food-qty-input" style="font-weight: 700; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);">Total Quantity</label>
+            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">${helpText}</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="btn btn-sm btn-outline" id="food-qty-minus" style="width: 36px; height: 36px; font-size: 1.3rem; font-weight: bold; border-radius: 50%;">-</button>
+            <input type="number" id="food-qty-input" min="1" step="1" value="${startQty}" style="width: 72px; text-align: center; font-weight: 800; font-size: 1.25rem; border: 1px solid var(--border); background: var(--bg-secondary); border-radius: 8px; padding: 4px; color: var(--text-primary);">
+            <button type="button" class="btn btn-sm btn-outline" id="food-qty-plus" style="width: 36px; height: 36px; font-size: 1.3rem; font-weight: bold; border-radius: 50%;">+</button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;" id="food-qty-quick-btns">
+          ${[1, 2, 3, 5, 10].map(q => `<button type="button" class="btn btn-xs btn-outline food-qty-quick-btn" data-qty="${q}" style="padding: 4px 10px; font-size: 0.8rem; font-weight: 700;">${q}</button>`).join('')}
+        </div>
+      </div>
+    `;
+
+    const footerHtml = `
+      <button class="btn btn-secondary" onclick="utils.hideModal()">Cancel</button>
+      <button class="btn btn-primary" id="food-qty-confirm-btn" style="font-weight: 600;">${actionLabel}</button>
+    `;
+
+    window.utils.showModal(`Select Quantity - ${product.name}`, bodyHtml, footerHtml);
+
+    const confirmBtn = document.getElementById('food-qty-confirm-btn');
+    const qtyInput = document.getElementById('food-qty-input');
+    const minusBtn = document.getElementById('food-qty-minus');
+    const plusBtn = document.getElementById('food-qty-plus');
+    const quickBtns = document.querySelectorAll('.food-qty-quick-btn');
+
+    const getQty = () => {
+      const parsed = parseInt(qtyInput.value, 10);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+    };
+
+    const setQty = (value) => {
+      const parsed = parseInt(value, 10);
+      qtyInput.value = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+    };
+
+    minusBtn.addEventListener('click', () => setQty(getQty() - 1));
+    plusBtn.addEventListener('click', () => setQty(getQty() + 1));
+    quickBtns.forEach(btn => {
+      btn.addEventListener('click', () => setQty(btn.getAttribute('data-qty')));
+    });
+
+    qtyInput.addEventListener('blur', () => setQty(qtyInput.value));
+    qtyInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        confirmBtn.click();
+      }
+    });
+
+    confirmBtn.addEventListener('click', () => {
+      const totalQty = getQty();
+      const delta = totalQty - currentQty;
+      window.utils.hideModal();
+
+      if (delta === 0) {
+        window.utils.showToast(`${product.name} quantity unchanged`, 'info');
+      } else if (currentQty > 0) {
+        const idx = window.STATE.activeOrderItems.findIndex(it => it.id === pid);
+        if (idx !== -1) {
+          const beforeQty = window.STATE.activeOrderItems[idx].qty;
+          billingPage.changeQty(idx, delta);
+          const afterItem = window.STATE.activeOrderItems[idx];
+          const afterQty = afterItem ? afterItem.qty : 0;
+          if (afterQty !== beforeQty) {
+            window.utils.showToast(`${product.name} total quantity set to ${totalQty}`, 'success');
+          }
+        }
+      } else if (delta > 0) {
+        if (!billingPage.addMenuProduct(pid, delta)) return;
+      }
+
+      if (typeof options.onDone === 'function') options.onDone();
+    });
+
+    setTimeout(() => {
+      if (qtyInput) {
+        qtyInput.focus();
+        qtyInput.select();
+      }
+    }, 0);
+
+    return true;
+  },
+
+  openBarPortionModal: (product, callback) => {
+    billingPage.cancelKOTSend();
+
+    const bCapacity = product.bottleSizeMl || (product.category === 'Beer' ? 650 : 750);
+    const fullBottlePrice = product.price;
+    const isBeer = product.category === 'Beer' || (product.unit === 'Bottle' && !product.pegPrice30ml);
+    const isGlass = product.unit === 'Glass';
+
+    let portions = [];
+    if (isBeer) {
+      portions = [
+        { label: `Full Bottle / Can (${bCapacity} ml)`, ml: bCapacity, price: fullBottlePrice }
+      ];
+    } else if (isGlass) {
+      portions = [
+        { label: '1 Glass / Serve', ml: 1, price: fullBottlePrice }
+      ];
+    } else {
+      const base30mlPrice = product.pegPrice30ml || (product.unit === 'Peg' ? product.price : Math.round((product.price / bCapacity) * 30));
+      portions = [
+        { label: '30 ml (Small Peg)', ml: 30, price: base30mlPrice },
+        { label: '60 ml (Large Peg)', ml: 60, price: base30mlPrice * 2 },
+        { label: '90 ml (3 Pegs)', ml: 90, price: base30mlPrice * 3 },
+        { label: '180 ml (Quarter / Nip)', ml: 180, price: base30mlPrice * 6 },
+        { label: '375 ml (Half Bottle)', ml: 375, price: Math.round((fullBottlePrice / bCapacity) * 375) },
+        { label: `Full Bottle (${bCapacity} ml)`, ml: bCapacity, price: fullBottlePrice }
+      ];
+    }
+
+    // Default selection: for spirits default to 60ml or Full Bottle, for Beer default to Full Bottle
+    let defaultIdx = isBeer || isGlass ? 0 : (portions.findIndex(p => p.ml === 60) !== -1 ? portions.findIndex(p => p.ml === 60) : 0);
+    let selectedPortion = portions[defaultIdx];
 
     const bodyHtml = `
       <div style="display: flex; flex-direction: column; gap: 14px;">
         <div style="display: flex; align-items: center; gap: 12px; background: var(--bg-secondary); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-          <span style="font-size: 2.5rem;">${product.emoji || '🍷'}</span>
+          <span class="pc-emoji" style="width: 46px; height: 46px; font-size: 1.15rem;">${window.utils.getInitial(product.name)}</span>
           <div>
             <h4 style="margin: 0; font-size: 1.2rem; font-weight: 700;">${product.name}</h4>
             <span style="font-size: 0.85rem; color: var(--primary); font-family: monospace; font-weight: 700;">Code: #${product.id}</span>
@@ -694,23 +850,37 @@ const billingPage = {
           </div>
         </div>
 
-        <div style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary);">Select Peg / Portion Size</div>
+        <div style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary);">${isBeer ? 'Portion Size' : 'Select Peg / Portion Size'}</div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;" id="portion-options-grid">
-          ${portions.map((p, idx) => `
-            <button type="button" class="btn btn-outline portion-opt-btn" data-idx="${idx}" style="display: flex; flex-direction: column; align-items: flex-start; padding: 10px 14px; text-align: left; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--bg-secondary); cursor: pointer; transition: all 0.2s;">
-              <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">${p.label}</span>
-              <span style="font-size: 0.88rem; color: #10b881; font-weight: 700; margin-top: 2px;">₹${p.price}</span>
-            </button>
-          `).join('')}
+        <div style="display: grid; grid-template-columns: ${portions.length === 1 ? '1fr' : '1fr 1fr'}; gap: 10px;" id="portion-options-grid">
+          ${portions.map((p, idx) => {
+            const isSelected = idx === defaultIdx;
+            const borderStyle = isSelected ? 'border: 2px solid var(--primary); background: var(--primary-soft);' : 'border: 1.5px solid var(--border); background: var(--bg-secondary);';
+            return `
+              <button type="button" class="btn btn-outline portion-opt-btn" data-idx="${idx}" style="display: flex; flex-direction: column; align-items: flex-start; padding: 10px 14px; text-align: left; border-radius: var(--radius-sm); ${borderStyle} cursor: pointer; transition: all 0.2s;">
+                <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">${p.label}</span>
+                <span style="font-size: 0.88rem; color: var(--accent); font-weight: 700; margin-top: 2px;">₹${p.price}</span>
+              </button>
+            `;
+          }).join('')}
         </div>
 
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; background: var(--border-light); padding: 8px 12px; border-radius: var(--radius-sm);">
-          <label for="portion-qty-input" style="font-weight: 700; font-size: 0.9rem;">Quantity:</label>
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <button type="button" class="btn btn-sm btn-outline" id="portion-qty-minus" style="width: 32px; height: 32px; font-weight: bold; border-radius: 50%;">-</button>
-            <input type="number" id="portion-qty-input" min="1" value="1" style="width: 60px; text-align: center; font-weight: 700; font-size: 1.1rem; border: none; background: transparent; color: var(--text-primary);">
-            <button type="button" class="btn btn-sm btn-outline" id="portion-qty-plus" style="width: 32px; height: 32px; font-weight: bold; border-radius: 50%;">+</button>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px; background: var(--border-light); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <label for="portion-qty-input" style="font-weight: 700; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);">Select Quantity:</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" class="btn btn-sm btn-outline" id="portion-qty-minus" style="width: 36px; height: 36px; font-size: 1.3rem; font-weight: bold; border-radius: 50%;">-</button>
+              <input type="number" id="portion-qty-input" min="1" value="1" style="width: 65px; text-align: center; font-weight: 800; font-size: 1.25rem; border: 1px solid var(--border); background: var(--bg-secondary); border-radius: 8px; padding: 4px; color: var(--text-primary);">
+              <button type="button" class="btn btn-sm btn-outline" id="portion-qty-plus" style="width: 36px; height: 36px; font-size: 1.3rem; font-weight: bold; border-radius: 50%;">+</button>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 4px;" id="portion-quick-qty-btns">
+            <button type="button" class="btn btn-xs btn-outline quick-qty-btn" data-qty="1" style="padding: 4px 10px; font-size: 0.8rem; font-weight: 700;">1</button>
+            <button type="button" class="btn btn-xs btn-outline quick-qty-btn" data-qty="2" style="padding: 4px 10px; font-size: 0.8rem; font-weight: 700;">2</button>
+            <button type="button" class="btn btn-xs btn-outline quick-qty-btn" data-qty="3" style="padding: 4px 10px; font-size: 0.8rem; font-weight: 700;">3</button>
+            <button type="button" class="btn btn-xs btn-outline quick-qty-btn" data-qty="5" style="padding: 4px 10px; font-size: 0.8rem; font-weight: 700;">5</button>
+            <button type="button" class="btn btn-xs btn-outline quick-qty-btn" data-qty="12" style="padding: 4px 10px; font-size: 0.8rem; font-weight: 700;">12 (Case)</button>
           </div>
         </div>
       </div>
@@ -718,24 +888,24 @@ const billingPage = {
 
     const footerHtml = `
       <button class="btn btn-secondary" onclick="utils.hideModal()">Cancel</button>
-      <button class="btn btn-primary" id="portion-modal-confirm-btn" disabled style="background: linear-gradient(135deg, var(--primary), var(--primary-hover)); font-weight: 600;">Add Selected Portion</button>
+      <button class="btn btn-primary" id="portion-modal-confirm-btn" style="background: var(--primary); font-weight: 600;">Add to Order [Enter]</button>
     `;
 
-    window.utils.showModal(`Bar Item Portion - ${product.name}`, bodyHtml, footerHtml);
+    window.utils.showModal(`Bar Item - ${product.name}`, bodyHtml, footerHtml);
 
-    let selectedPortion = null;
     const confirmBtn = document.getElementById('portion-modal-confirm-btn');
     const qtyInput = document.getElementById('portion-qty-input');
     const optBtns = document.querySelectorAll('.portion-opt-btn');
+    const quickQtyBtns = document.querySelectorAll('.quick-qty-btn');
 
     optBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         optBtns.forEach(b => {
-          b.style.borderColor = 'var(--border)';
+          b.style.border = '1.5px solid var(--border)';
           b.style.background = 'var(--bg-secondary)';
         });
-        btn.style.borderColor = 'var(--primary)';
-        btn.style.background = 'rgba(139, 92, 246, 0.15)';
+        btn.style.border = '2px solid var(--primary)';
+        btn.style.background = 'var(--primary-soft)';
         const idx = parseInt(btn.getAttribute('data-idx'));
         selectedPortion = portions[idx];
         if (confirmBtn) confirmBtn.disabled = false;
@@ -751,6 +921,24 @@ const billingPage = {
       let q = parseInt(qtyInput.value) || 1;
       qtyInput.value = q + 1;
     });
+
+    quickQtyBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const q = parseInt(btn.getAttribute('data-qty'));
+        if (qtyInput) qtyInput.value = q;
+      });
+    });
+
+    if (qtyInput) {
+      qtyInput.focus();
+      qtyInput.select();
+      qtyInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (confirmBtn) confirmBtn.click();
+        }
+      });
+    }
 
     if (confirmBtn) {
       confirmBtn.addEventListener('click', () => {
@@ -770,6 +958,8 @@ const billingPage = {
       return false;
     }
 
+    billingPage.cancelKOTSend();
+
     const products = window.DB.get('products', []);
     const product = products.find(p => p.id === pid);
     if (!product) return false;
@@ -782,7 +972,7 @@ const billingPage = {
     if (bottleEquivalent > currentStock) {
       const bodyHtml = `
         <div style="text-align: center; padding: 20px 10px;">
-          <span style="font-size: 3.5rem; display: block; margin-bottom: 15px;">🚫</span>
+          
           <h3 style="color: var(--danger); font-size: 1.8rem; margin: 0 0 10px 0; font-weight: 800;">INSUFFICIENT BAR STOCK</h3>
           <p style="font-size: 1.15rem; line-height: 1.5; color: var(--text-primary); margin: 0 0 10px 0;">
             Requested <strong style="color: var(--danger);">${customQty} x ${portion.label} (${mlNeeded} ml)</strong> of <strong>${product.name}</strong>
@@ -843,6 +1033,7 @@ const billingPage = {
       utils.showToast('Admin accounts cannot place orders. Use a cashier or waiter account.', 'warning');
       return false;
     }
+    billingPage.cancelKOTSend();
     const products = window.DB.get('products', []);
     const product = products.find(p => p.id === pid);
     if (!product) return false;
@@ -858,7 +1049,7 @@ const billingPage = {
       const stockType = product.isBar ? 'Bar Counter' : 'Warehouse';
       const bodyHtml = `
         <div style="text-align: center; padding: 20px 10px;">
-          <span style="font-size: 3.5rem; display: block; margin-bottom: 15px;">🚫</span>
+          
           <h3 style="color: var(--danger); font-size: 1.8rem; margin: 0 0 10px 0; font-weight: 800; letter-spacing: 0.5px;">INSUFFICIENT STOCK</h3>
           <p style="font-size: 1.2rem; line-height: 1.5; color: var(--text-primary); margin: 0 0 10px 0; font-weight: 600;">
             Requested: <span style="color: var(--danger); font-size: 1.35rem;">${requestedQty} units</span> of <strong style="color: var(--accent);">${product.name}</strong>
@@ -908,8 +1099,47 @@ const billingPage = {
     billingPage.renderMenu();
   },
 
+  // The first Enter only arms the KOT send. The second Enter generates/prints the KOT.
+  // This applies to new tables and ongoing tables alike, so more items can be added safely.
+  requestKOTSend: (options = {}) => {
+    const hasPendingKotItems = (window.STATE.activeOrderItems || []).some(item => {
+      const isFood = typeof window.shouldGenerateKOT === 'function' ? window.shouldGenerateKOT(item) : !item.isBar;
+      return isFood && (item.qty || 0) > (item.kotQty || 0);
+    });
+
+    // With no pending KOT items there is nothing to print; keep the normal save behaviour.
+    if (!hasPendingKotItems) {
+      return billingPage.saveKOT(options);
+    }
+
+    if (window.STATE.kotSendArmed) {
+      billingPage.cancelKOTSend();
+      return billingPage.saveKOT(options);
+    }
+
+    window.STATE.kotSendArmed = true;
+    if (window.STATE.kotSendTimer) clearTimeout(window.STATE.kotSendTimer);
+    window.STATE.kotSendTimer = setTimeout(() => {
+      window.STATE.kotSendArmed = false;
+      window.STATE.kotSendTimer = null;
+    }, 4000);
+    utils.showToast('Press Enter again to generate & print the KOT', 'info');
+    return false;
+  },
+
+  cancelKOTSend: () => {
+    window.STATE.kotSendArmed = false;
+    if (window.STATE.kotSendTimer) {
+      clearTimeout(window.STATE.kotSendTimer);
+      window.STATE.kotSendTimer = null;
+    }
+  },
+
   // Save/Send KOT (Adds/updates items to table ongoing order)
-  saveKOT: () => {
+  // options.keepTab keeps the Quick Order Pad open for consecutive item entry.
+  saveKOT: (options = {}) => {
+    billingPage.cancelKOTSend();
+
     // Block admin from sending/modifying KOTs
     if (window.STATE.currentUser && window.STATE.currentUser.role === 'admin') {
       utils.showToast('Admin accounts cannot place or modify orders.', 'warning');
@@ -999,54 +1229,31 @@ const billingPage = {
     let printKotHtml = '';
     let newKotIdGenerated = '';
 
-    // Handle additions next
+    // Generate a fresh KOT for every batch of newly ordered items,
+    // even when the table already has a KOT in progress.
     if (itemsToAdd.length > 0) {
-      if (activeTableKots.length > 0) {
-        // Add to the latest active KOT
-        const targetKot = activeTableKots[activeTableKots.length - 1];
-        itemsToAdd.forEach(addItem => {
-          const existingItem = targetKot.items.find(it => it.id === addItem.id);
-          if (existingItem) {
-            existingItem.qty += addItem.qty;
-          } else {
-            targetKot.items.push({
-              id: addItem.id,
-              name: addItem.name,
-              qty: addItem.qty,
-              category: addItem.category,
-              emoji: addItem.emoji,
-              isBar: addItem.isBar
-            });
-          }
-        });
-        
-        newKotIdGenerated = targetKot.id;
-        utils.showToast(`KOT items updated successfully (${targetKot.id})`, 'success');
-      } else {
-        // No active KOT, generate a new one
-        const kotId = `KOT-${Math.floor(1000 + Math.random() * 9000)}`;
-        newKotIdGenerated = kotId;
-        const newKot = {
-          id: kotId,
-          tableId: tableId,
-          tableName: table ? table.number : `Table ${tableId}`,
-          waiter: waiter,
-          items: itemsToAdd.map(item => ({
-            id: item.id,
-            name: item.name,
-            qty: item.qty,
-            category: item.category,
-            emoji: item.emoji,
-            isBar: item.isBar
-          })),
-          comments: comments,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          date: window.utils.getBusinessDate(),
-          status: 'cooking'
-        };
-        kots.push(newKot);
-        utils.showToast(`New KOT generated successfully (${kotId})`, 'success');
-      }
+      const kotId = `KOT-${Math.floor(1000 + Math.random() * 9000)}`;
+      newKotIdGenerated = kotId;
+      const newKot = {
+        id: kotId,
+        tableId: tableId,
+        tableName: table ? table.number : `Table ${tableId}`,
+        waiter: waiter,
+        items: itemsToAdd.map(item => ({
+          id: item.id,
+          name: item.name,
+          qty: item.qty,
+          category: item.category,
+          emoji: item.emoji,
+          isBar: item.isBar
+        })),
+        comments: comments,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        date: window.utils.getBusinessDate(),
+        status: 'cooking'
+      };
+      kots.push(newKot);
+      utils.showToast(`New KOT generated successfully (${kotId})`, 'success');
     }
 
     // Cancel any active KOTs that have become empty
@@ -1164,7 +1371,7 @@ const billingPage = {
 
       const reduceKotHtml = `
         <div style="text-align: center; margin-bottom: 8px;">
-          <h2 style="font-weight: 800; font-size: 1.25rem; margin: 0 0 4px 0; color: #ef4444; border: 2px solid #ef4444; padding: 4px;">🛑 KOT REDUCED 🛑</h2>
+          <h2 style="font-weight: 800; font-size: 1.25rem; margin: 0 0 4px 0; color: var(--danger); border: 2px solid var(--danger); padding: 4px;">KOT REDUCED</h2>
           <p style="margin: 4px 0 2px 0; font-weight: bold; font-size: 1.05rem;">${currentTable ? currentTable.number : `Table ${tableId}`} Update</p>
         </div>
         <hr style="border: 0; border-top: 1px dashed #000; margin: 6px 0;">
@@ -1242,9 +1449,16 @@ const billingPage = {
     });
     window.DB.set('products', products);
 
-    // Switch view to Active Orders dashboard
-    window.STATE.managerBillingSubTab = 'active';
-    billingPage.render(document.getElementById('main-content-area'));
+    if (options.keepTab) {
+      // Refresh the order sheet in place so the Quick Order Pad, category,
+      // scroll position and search field stay ready for the next item.
+      billingPage.loadTableData();
+      billingPage.syncHighlightButton();
+    } else {
+      // Normal manual Send KOT keeps the existing behaviour.
+      window.STATE.managerBillingSubTab = 'active';
+      billingPage.render(document.getElementById('main-content-area'));
+    }
   },
 
   // Checkout table and print receipt (Generates invoice record, frees table)
@@ -1365,8 +1579,8 @@ const billingPage = {
     // --- FOOD BILL SECTION ---
     if (foodItems.length > 0) {
       receiptBody += `
-        <tr style="border-bottom: 1px dashed var(--border); background: rgba(255,255,255,0.03);">
-          <td colspan="3" style="font-weight: bold; padding: 6px 4px; color: var(--accent); font-family: monospace;">🍔 Food Bill No. ${foodBillNo}</td>
+        <tr style="border-bottom: 1px dashed var(--border); background: var(--bg-secondary);">
+          <td colspan="3" style="font-weight: bold; padding: 6px 4px; color: var(--accent); font-family: monospace;">Food Bill No. ${foodBillNo}</td>
         </tr>
       `;
       foodItems.forEach(item => {
@@ -1390,8 +1604,8 @@ const billingPage = {
     // --- LIQUOR BILL SECTION ---
     if (barItems.length > 0) {
       receiptBody += `
-        <tr style="border-bottom: 1px dashed var(--border); background: rgba(255,255,255,0.03);">
-          <td colspan="3" style="font-weight: bold; padding: 6px 4px; color: var(--primary); font-family: monospace;">🍷 Liquor Bill No. ${liquorBillNo}</td>
+        <tr style="border-bottom: 1px dashed var(--border); background: var(--bg-secondary);">
+          <td colspan="3" style="font-weight: bold; padding: 6px 4px; color: var(--primary); font-family: monospace;">Liquor Bill No. ${liquorBillNo}</td>
         </tr>
       `;
       barItems.forEach(item => {
@@ -1496,7 +1710,7 @@ const billingPage = {
 
       const footerHtml = `
         <button class="btn btn-secondary" onclick="utils.hideModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-print-slip-only">🖨️ Print Slip [Enter]</button>
+        <button class="btn btn-primary" id="btn-print-slip-only">Print Slip [Enter]</button>
       `;
 
       utils.showModal('Print Receipt / Checkout', bodyHtml, footerHtml);
@@ -1694,7 +1908,7 @@ const billingPage = {
             // Thermal print slip
             const cancelKotHtml = `
               <div style="text-align: center; margin-bottom: 8px;">
-                <h2 style="font-weight: 800; font-size: 1.25rem; margin: 0 0 4px 0; color: #ef4444; border: 2px solid #ef4444; padding: 4px;">🛑 KOT CANCELLED 🛑</h2>
+                <h2 style="font-weight: 800; font-size: 1.25rem; margin: 0 0 4px 0; color: var(--danger); border: 2px solid var(--danger); padding: 4px;">KOT CANCELLED</h2>
                 <p style="margin: 4px 0 2px 0; font-weight: bold; font-size: 1.05rem;">${kotId}</p>
               </div>
               <hr style="border: 0; border-top: 1px dashed #000; margin: 6px 0;">
@@ -1771,7 +1985,7 @@ const billingPage = {
     if (activeKeys.length === 0) {
       grid.innerHTML = `
         <div style="text-align: center; padding: 40px; color: var(--text-muted); font-size: 0.9rem;">
-          📭 No active tables are currently occupied.
+          No active tables are currently occupied.
           ${!isAdmin ? 'Select "Quick Order Pad" above to book tables.' : ''}
         </div>
       `;
@@ -1811,16 +2025,16 @@ const billingPage = {
         <div class="mop-table-card" id="mop-card-${tableId}" style="${isSelected ? 'border: 2px solid var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb, 99,102,241),0.18); transition: box-shadow 0.2s;' : ''}">
           <div class="mop-table-header">
             <div>
-              <span class="mop-table-name">${isSelected ? '📌' : '🔴'} ${tblName}${isSelected ? ' <span style="font-size:0.7rem; font-weight:600; color:var(--primary); background:rgba(var(--primary-rgb,99,102,241),0.12); border-radius:4px; padding:1px 6px; margin-left:4px;">Selected</span>' : ''}</span>
+              <span class="mop-table-name">${tblName}${isSelected ? ' <span style="font-size:0.7rem; font-weight:600; color:var(--primary); background:rgba(var(--primary-rgb,99,102,241),0.12); border-radius:4px; padding:1px 6px; margin-left:4px;">Selected</span>' : ''}</span>
               <span class="mop-table-meta">Waiter: ${order.waiter || 'None'} | Time: ${order.timestamp}</span>
             </div>
             ${isAdmin ? `
             <button class="btn btn-sm btn-outline" onclick="billingPage.selectAndModifyTable(${tableId})" style="gap: 5px; display: inline-flex; align-items: center;">
-              👁️ View Order
+              View Order
             </button>
             ` : `
             <button class="btn btn-sm btn-primary" onclick="billingPage.selectAndModifyTable(${tableId})">
-              ⚙️ Modify Sheet
+              Modify Sheet
             </button>
             `}
           </div>
@@ -1829,7 +2043,7 @@ const billingPage = {
             <div class="mop-section-title">Ongoing KOT Items</div>
             ${order.items.map(item => `
               <div class="mop-item">
-                <span class="mop-item-emoji">${item.emoji}</span>
+                <span class="mop-item-emoji">${window.utils.getInitial(item.name)}</span>
                 <span class="mop-item-name">${item.name}</span>
                 <span style="color: var(--text-muted); font-size: 0.75rem;">x${item.qty}</span>
                 <span class="mop-item-price">${window.utils.formatCurrency(item.price * item.qty)}</span>
@@ -1918,9 +2132,9 @@ const billingPage = {
 
     // Otherwise render the payment mode selector options
     const options = [
-      { id: 'Cash', name: 'Cash', emoji: '💵', desc: 'Direct cash register settlement' },
-      { id: 'UPI', name: 'UPI / GPay / PhonePe', emoji: '📱', desc: 'Scan QR Code or pay via UPI ID' },
-      { id: 'Card', name: 'Debit / Credit Card', emoji: '💳', desc: 'Swipe or Tap card terminal' }
+      { id: 'Cash', name: 'Cash', desc: 'Direct cash register settlement' },
+      { id: 'UPI', name: 'UPI / GPay / PhonePe', desc: 'Scan QR Code or pay via UPI ID' },
+      { id: 'Card', name: 'Debit / Credit Card', desc: 'Swipe or Tap card terminal' }
     ];
 
     if (typeof window.STATE.selectedPaymentIndex === 'undefined') {
@@ -1932,7 +2146,7 @@ const billingPage = {
       return `
         <div class="payment-card" data-index="${idx}" onclick="billingPage.selectPaymentOption(${idx})" style="
           flex: 1;
-          background: ${isSelected ? 'rgba(245, 158, 11, 0.1)' : 'rgba(255,255,255,0.02)'};
+          background: ${isSelected ? 'rgba(245, 158, 11, 0.1)' : 'var(--bg-secondary)'};
           border: 2px solid ${isSelected ? 'var(--accent)' : 'var(--border)'};
           padding: 20px;
           border-radius: var(--radius-md);
@@ -1944,7 +2158,6 @@ const billingPage = {
           align-items: center;
           gap: 8px;
         ">
-          <div style="font-size: 2.5rem; margin-bottom: 4px;">${opt.emoji}</div>
           <div style="font-weight: bold; font-size: 1.1rem; color: ${isSelected ? 'var(--accent)' : 'var(--text-primary)'};">${opt.name}</div>
           <div style="font-size: 0.75rem; color: var(--text-muted);">${opt.desc}</div>
         </div>
@@ -1958,7 +2171,7 @@ const billingPage = {
           <span style="color: var(--accent); font-size: 0.85rem; font-weight: normal; margin-top: 4px;">Use ↑ / ↓ Arrow Keys to select, [Enter] to Settle</span>
         </h3>
 
-        <div style="background: rgba(255,255,255,0.03); padding: 15px; border-radius: var(--radius-md); margin-bottom: 25px; border: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: center;">
+        <div style="background: var(--bg-secondary); padding: 15px; border-radius: var(--radius-md); margin-bottom: 25px; border: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 2px;">Grand Total Due</div>
             <div style="font-size: 1.6rem; font-weight: 800; color: var(--success);">${window.utils.formatCurrency(grandTotal)}</div>
@@ -1974,8 +2187,8 @@ const billingPage = {
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border); padding-top: 15px;">
-          <button class="btn btn-secondary" onclick="billingPage.cancelPaymentTab()">❌ Cancel</button>
-          <button class="btn btn-primary" id="btn-tab-confirm-settle" style="min-width: 150px;">💵 Confirm & Settle [Enter]</button>
+          <button class="btn btn-secondary" onclick="billingPage.cancelPaymentTab()">Cancel</button>
+          <button class="btn btn-primary" id="btn-tab-confirm-settle" style="min-width: 150px;">Confirm & Settle [Enter]</button>
         </div>
       </div>
     `;
@@ -2143,7 +2356,7 @@ const billingPage = {
         const stockType = window.isStockItem(product) ? 'Bar Counter' : 'Warehouse';
         const bodyHtml = `
           <div style="text-align: center; padding: 20px 10px;">
-            <span style="font-size: 3rem; display: block; margin-bottom: 15px;">🚫</span>
+            
             <h3 style="color: var(--danger); font-size: 1.3rem; margin: 0 0 10px 0; font-weight: 800; letter-spacing: 0.5px;">INSUFFICIENT STOCK</h3>
             <p style="font-size: 1.05rem; line-height: 1.5; color: var(--text-primary); margin: 0 0 10px 0; font-weight: 600;">
               Cannot add <strong style="color: var(--accent);">${itemName}</strong>
@@ -2253,7 +2466,7 @@ const billingPage = {
       statusBadge.innerText = isPaymentDue ? 'Payment Due, Bill Printed' : 'Occupied';
       statusBadge.className = isPaymentDue ? 'badge badge-warning' : 'badge badge-danger';
       checkoutBtn.classList.remove('hidden');
-      checkoutBtn.innerText = isPaymentDue ? '💵 Settle Payment [F12]' : '💵 Bill Out & Print Receipt [F12]';
+      checkoutBtn.innerText = isPaymentDue ? 'Settle Payment [F12]' : 'Bill Out & Print Receipt [F12]';
       checkoutBtn.className = isPaymentDue ? 'btn btn-warning btn-full' : 'btn btn-success btn-full';
       cancelBtn.classList.remove('hidden');
     } else {
