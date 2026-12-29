@@ -764,13 +764,18 @@ function mergeSharedHistory(localRows, serverRows) {
 async function syncDatabase() {
   try {
     if (!window.STATE) return;
+
+    const isVercel = window.location.hostname.endsWith('.vercel.app');
+    const apiToken = localStorage.getItem('hotelpro_api_token') || '';
+    if (isVercel && !apiToken) return;
     
-    const response = await fetch('/api/sync-check?last=' + lastSyncTimestamp);
+    const authHeaders = apiToken ? { 'Authorization': `Bearer ${apiToken}` } : {};
+    const response = await fetch('/api/sync-check?last=' + lastSyncTimestamp, { headers: authHeaders });
     if (!response.ok) return;
     const result = await response.json();
     
     if (result.hasChanges) {
-      const dbResponse = await fetch('/api/sync-data');
+      const dbResponse = await fetch('/api/sync-data', { headers: authHeaders });
       if (!dbResponse.ok) return;
       const serverData = await dbResponse.json();
       

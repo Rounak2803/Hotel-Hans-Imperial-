@@ -25,6 +25,20 @@ The Supabase secret key is read by `server.py` from the project-root `.env`. It 
 
 5. The next application save syncs the current snapshot. Existing settled bills in the snapshot are imported into `bills`, `bill_items`, and `payments` automatically.
 
+## Vercel deployment
+
+The production site needs the Python functions in [`api/`](../api/) as well as the static files. In Vercel, add these **server-side Environment Variables** to the project for Production (and Preview if needed):
+
+```text
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SECRET_KEY=your-Supabase-secret-key
+SUPABASE_ENABLED=1
+HOTEL_ID=main
+HOTELPRO_AUTH_SECRET=a-random-secret-at-least-32-characters
+```
+
+`HOTELPRO_AUTH_SECRET` signs 12-hour staff session tokens. Generate a unique random value at least 32 characters long. Never use a browser-exposed `VITE_`, `NEXT_PUBLIC_`, or `PUBLIC_` prefix for any secret. Redeploy after adding variables and after pushing API changes. Verify `/api/sync-check?last=0` and `/api/sync-data` on the deployed URL; without a token, these protected routes should return 401.
+
 ## Main query tables
 
 - `bills`: one row per settled invoice, including table, waiter, subtotal, tax, total, payment method, and business date.

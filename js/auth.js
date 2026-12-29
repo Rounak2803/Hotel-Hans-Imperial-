@@ -4,7 +4,7 @@
 
 const auth = {
   // Check if credentials are valid and log user in
-  login: (username, password) => {
+  login: async (username, password) => {
     const cleanUsername = (username || '').trim();
     const cleanPassword = (password || '').trim();
 
@@ -33,6 +33,39 @@ const auth = {
     );
 
     if (user) {
+      // Vercel requires a signed server session before protected data sync.
+      // Local Python development can continue when this route is not present.
+      let apiToken = '';
+      try {
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: cleanUsername, password: cleanPassword })
+        });
+        if (response.ok) {
+          const result = await response.json();
+          apiToken = result.token || '';
+          if (!apiToken) throw new Error('Login response did not include a session token.');
+        } else if (response.status !== 404) {
+          const result = await response.json().catch(() => ({}));
+          throw new Error(result.message || 'Server authentication failed.');
+        }
+      } catch (err) {
+        if (window.location.hostname.endsWith('.vercel.app')) {
+          if (window.utils && typeof window.utils.showToast === 'function') {
+            window.utils.showToast(err.message || 'Could not connect to secure login.', 'error');
+          }
+          return false;
+        }
+      }
+      if (window.location.hostname.endsWith('.vercel.app') && !apiToken) {
+        if (window.utils && typeof window.utils.showToast === 'function') {
+          window.utils.showToast('Secure login API is not available. Please redeploy the Vercel project.', 'error');
+        }
+        return false;
+      }
+
+      if (apiToken) localStorage.setItem('hotelpro_api_token', apiToken);
       window.STATE.currentUser = {
         username: user.username,
         role: user.role,
@@ -71,6 +104,7 @@ const auth = {
 
   // Log user out
   logout: () => {
+    localStorage.removeItem('hotelpro_api_token');
     window.STATE.currentUser = null;
     window.DB.set('session_user', null);
     

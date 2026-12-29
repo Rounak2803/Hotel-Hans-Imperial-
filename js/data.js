@@ -241,10 +241,12 @@ const db = {
         }
       }
       const backupPath = db.get('hotel_settings', {}).backupPath || '';
+      const apiToken = localStorage.getItem('hotelpro_api_token') || '';
       fetch(`/api/backup?path=${encodeURIComponent(backupPath)}`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(apiToken ? { 'Authorization': `Bearer ${apiToken}` } : {})
         },
         body: JSON.stringify(backupData)
       }).then(async response => {
