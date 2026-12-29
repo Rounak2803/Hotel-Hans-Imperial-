@@ -206,6 +206,36 @@ const DEFAULT_TABLES = [
   { id: 16, number: 'Counter', capacity: 1, status: 'available', waiter: '', time: '', amount: 0 }
 ];
 
+// Ordered keyboard shortcuts for floor tables: 1-9, 0, then QWERTY keys
+const TABLE_SHORTCUT_KEYS = [
+  '1', '2', '3', '4', '5', '6', '7', '8', '9', '0',
+  'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P',
+  'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L',
+  'Z', 'X', 'C', 'V', 'B', 'N', 'M'
+];
+
+const getTableSortOrder = (table) => {
+  const label = String((table && table.number) || '').trim();
+  if (label.toLowerCase() === 'counter') return Number.MAX_SAFE_INTEGER;
+  const match = label.match(/\d+/);
+  if (match) return parseInt(match[0], 10);
+  const numericId = Number(table && table.id);
+  return Number.isFinite(numericId) ? numericId : Number.MAX_SAFE_INTEGER - 1;
+};
+
+const sortTables = (tables) => {
+  if (!Array.isArray(tables)) return [];
+  return [...tables].sort((a, b) => {
+    const orderA = getTableSortOrder(a);
+    const orderB = getTableSortOrder(b);
+    if (orderA !== orderB) return orderA - orderB;
+    const idA = Number(a && a.id);
+    const idB = Number(b && b.id);
+    if (Number.isFinite(idA) && Number.isFinite(idB) && idA !== idB) return idA - idB;
+    return String((a && a.number) || '').localeCompare(String((b && b.number) || ''), undefined, { numeric: true });
+  });
+};
+
 // Physical waiters list for assignment dropdown
 const PHYSICAL_WAITERS = ['Suresh', 'Ramu', 'Gopal', 'Naresh', 'Deepak'];
 
@@ -695,12 +725,20 @@ if (!localStorage.getItem('hotelpro_seeded') || isOldSeed) {
   localStorage.setItem(`hotelpro_seeded_${CURRENT_SEED_VERSION}`, 'true');
 }
 
-// Ensure Counter table exists in the tables list
+// Ensure Counter table exists and tables are strictly sorted (Table 1..15, Counter)
 const currentTables = db.get('tables', []);
-if (currentTables.length > 0 && !currentTables.some(t => t.number.toLowerCase() === 'counter')) {
-  const maxId = Math.max(...currentTables.map(t => t.id), 0);
-  currentTables.push({ id: maxId + 1, number: 'Counter', capacity: 1, status: 'available', waiter: '', time: '', amount: 0 });
-  db.set('tables', currentTables, true);
+if (currentTables.length > 0) {
+  let tablesChanged = false;
+  if (!currentTables.some(t => String(t.number || '').toLowerCase() === 'counter')) {
+    const maxId = Math.max(...currentTables.map(t => Number(t.id) || 0), 0);
+    currentTables.push({ id: maxId + 1, number: 'Counter', capacity: 1, status: 'available', waiter: '', time: '', amount: 0 });
+    tablesChanged = true;
+  }
+  const sortedTables = sortTables(currentTables);
+  const orderChanged = sortedTables.some((t, i) => t.id !== currentTables[i].id);
+  if (tablesChanged || orderChanged) {
+    db.set('tables', sortedTables, true);
+  }
 }
 
 // Ensure users array is initialized and populated with default accounts
@@ -789,6 +827,8 @@ window.DEFAULT_CATALOG = DEFAULT_PRODUCTS;
 window.DB = db;
 window.STATE = STATE;
 window.PHYSICAL_WAITERS = PHYSICAL_WAITERS;
+window.TABLE_SHORTCUT_KEYS = TABLE_SHORTCUT_KEYS;
+window.sortTables = sortTables;
 
 // Auto-sync diagnostics by default on startup (including demo accounts)
 try {

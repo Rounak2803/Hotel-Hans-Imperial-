@@ -333,28 +333,62 @@ const app = {
 
       // Type-to-search: letters and digits focus the global search and insert
       // the pressed character when focus is outside editable controls.
+      // Let table shortcut keys (1-9, 0, Q, W, E, ...) work directly on the Table Status screen.
       if (/^[a-z0-9]$/i.test(key) && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) {
-        const searchInput = document.getElementById('global-search-input');
-        const activeEl = document.activeElement;
-        const isEditable = activeEl && (
-          activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
-          activeEl.tagName === 'SELECT' || activeEl.isContentEditable
-        );
-        const modal = document.getElementById('global-modal');
-        const isModalOpen = modal && !modal.classList.contains('hidden');
+        if (window.STATE.activeTab === 'tables') {
+          const shortcutKeys = Array.isArray(window.TABLE_SHORTCUT_KEYS)
+            ? window.TABLE_SHORTCUT_KEYS
+            : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'];
+          const tablesCount = window.DB.get('tables', []).length;
+          const idx = shortcutKeys.indexOf(key.toUpperCase());
+          if (idx >= 0 && idx < tablesCount) {
+            // Fall through to Table Status shortcut handler below
+          } else {
+            const searchInput = document.getElementById('global-search-input');
+            const activeEl = document.activeElement;
+            const isEditable = activeEl && (
+              activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
+              activeEl.tagName === 'SELECT' || activeEl.isContentEditable
+            );
+            const modal = document.getElementById('global-modal');
+            const isModalOpen = modal && !modal.classList.contains('hidden');
+            if (searchInput && activeEl !== searchInput && !isEditable && !isModalOpen) {
+              const start = Number.isInteger(searchInput.selectionStart)
+                ? searchInput.selectionStart
+                : searchInput.value.length;
+              const end = Number.isInteger(searchInput.selectionEnd)
+                ? searchInput.selectionEnd
+                : searchInput.value.length;
+              e.preventDefault();
+              searchInput.focus();
+              searchInput.setRangeText(key, start, end, 'end');
+              searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+              return;
+            }
+          }
+        } else {
+          const searchInput = document.getElementById('global-search-input');
+          const activeEl = document.activeElement;
+          const isEditable = activeEl && (
+            activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
+            activeEl.tagName === 'SELECT' || activeEl.isContentEditable
+          );
+          const modal = document.getElementById('global-modal');
+          const isModalOpen = modal && !modal.classList.contains('hidden');
 
-        if (searchInput && activeEl !== searchInput && !isEditable && !isModalOpen) {
-          const start = Number.isInteger(searchInput.selectionStart)
-            ? searchInput.selectionStart
-            : searchInput.value.length;
-          const end = Number.isInteger(searchInput.selectionEnd)
-            ? searchInput.selectionEnd
-            : searchInput.value.length;
-          e.preventDefault();
-          searchInput.focus();
-          searchInput.setRangeText(key, start, end, 'end');
-          searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-          return;
+          if (searchInput && activeEl !== searchInput && !isEditable && !isModalOpen) {
+            const start = Number.isInteger(searchInput.selectionStart)
+              ? searchInput.selectionStart
+              : searchInput.value.length;
+            const end = Number.isInteger(searchInput.selectionEnd)
+              ? searchInput.selectionEnd
+              : searchInput.value.length;
+            e.preventDefault();
+            searchInput.focus();
+            searchInput.setRangeText(key, start, end, 'end');
+            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            return;
+          }
         }
       }
       
@@ -656,25 +690,31 @@ const app = {
         return;
       }
 
-      // Table Status Tab specific shortcuts (1-9, 0, q, w, e, r, t, y)
-      if (window.STATE.activeTab === 'tables' && !e.ctrlKey && !e.altKey && !e.shiftKey) {
-        const key = e.key.toLowerCase();
-        
-        const tableMap = {
-          '1': 1, '2': 2, '3': 3, '4': 4, '5': 5,
-          '6': 6, '7': 7, '8': 8, '9': 9, '0': 10,
-          'q': 11, 'w': 12, 'e': 13, 'r': 14, 't': 15, 'y': 16
-        };
+      // Table Status Tab specific shortcuts (1-9, 0, then QWERTY keys matching sorted display order)
+      if (window.STATE.activeTab === 'tables' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+        const activeEl = document.activeElement;
+        const isEditable = activeEl && (
+          activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
+          activeEl.tagName === 'SELECT' || activeEl.isContentEditable
+        );
+        const modal = document.getElementById('global-modal');
+        const isModalOpen = modal && !modal.classList.contains('hidden');
+        if (isEditable || isModalOpen) return;
 
-        if (tableMap[key] !== undefined) {
-          const tableId = tableMap[key];
-          e.preventDefault();
-          
-          const tables = window.DB.get('tables', []);
-          const table = tables.find(t => t.id === tableId);
+        const pressedKey = String(e.key || '').toUpperCase();
+        const shortcutKeys = Array.isArray(window.TABLE_SHORTCUT_KEYS)
+          ? window.TABLE_SHORTCUT_KEYS
+          : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'];
+        const tableIndex = shortcutKeys.indexOf(pressedKey);
+
+        if (tableIndex >= 0) {
+          const rawTables = window.DB.get('tables', []);
+          const tables = typeof window.sortTables === 'function' ? window.sortTables(rawTables) : rawTables;
+          const table = tables[tableIndex];
           if (table) {
+            e.preventDefault();
             if (window.tablesPage && typeof window.tablesPage.redirectToBilling === 'function') {
-              window.tablesPage.redirectToBilling(tableId, 'new');
+              window.tablesPage.redirectToBilling(table.id, 'new');
             }
           }
         }

@@ -4,7 +4,8 @@
 
 const tablesPage = {
   render: (container) => {
-    const tables = window.DB.get('tables', []);
+    const rawTables = window.DB.get('tables', []);
+    const tables = typeof window.sortTables === 'function' ? window.sortTables(rawTables) : rawTables;
     const activeOrders = window.DB.get('active_orders', {});
 
     // Compute floor statistics
@@ -26,7 +27,9 @@ const tablesPage = {
 
       <div class="table-floor" id="floor-tables-grid">
         ${(() => {
-          const tableShortcuts = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y'];
+          const tableShortcuts = Array.isArray(window.TABLE_SHORTCUT_KEYS)
+            ? window.TABLE_SHORTCUT_KEYS
+            : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'];
           return tables.map((t, idx) => {
             const hasOrd = activeOrders[t.id];
             const statusClass = t.status; // available, occupied, reserved, payment_due
@@ -37,9 +40,9 @@ const tablesPage = {
 
             return `
               <div class="floor-table ${statusClass}" onclick="tablesPage.redirectToBilling(${t.id}, 'new')">
-                <div class="ft-number" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <div class="ft-number" style="display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%;">
                   <span>${t.number}</span>
-                  <kbd style="font-size: 0.7rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; font-family: var(--font-mono); color: var(--text-muted);">${keyLabel}</kbd>
+                  ${keyLabel ? `<kbd style="font-size: 0.7rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; font-family: var(--font-mono); color: var(--text-muted); flex-shrink: 0;">${keyLabel}</kbd>` : ''}
                 </div>
                 <div class="ft-capacity">${t.capacity} Seater</div>
                 <div class="ft-status">${t.status === 'payment_due' ? 'Payment Due, Bill Printed' : t.status}</div>

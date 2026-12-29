@@ -913,10 +913,15 @@ function startLiveListeners() {
               }
             });
 
+            // Keep tables strictly in numeric order (Table 1..15, Counter) despite string doc IDs in Firestore
+            const orderedList = colName === 'tables' && typeof window.sortTables === 'function'
+              ? window.sortTables(list)
+              : list;
+
             // Only replace local seed list if Firestore has docs (or for transaction logs)
             const isSeededMaster = colName === 'products' || colName === 'tables' || colName === 'suppliers';
-            if (list.length > 0 || !isSeededMaster) {
-              writeLocalSilently(colName, list);
+            if (orderedList.length > 0 || !isSeededMaster) {
+              writeLocalSilently(colName, orderedList);
             }
 
             // Always keep the universal 162-item menu present for every login & role

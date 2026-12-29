@@ -200,7 +200,8 @@ const billingPage = {
     const tableSelect = document.getElementById('bill-table-select');
     if (!tableSelect) return;
 
-    const tables = window.DB.get('tables', []);
+    const rawTables = window.DB.get('tables', []);
+    const tables = typeof window.sortTables === 'function' ? window.sortTables(rawTables) : rawTables;
     tableSelect.innerHTML = tables.map(t => {
       const activeOrd = window.DB.get('active_orders', {})[t.id];
       const prefix = activeOrd ? '● ' : '○ ';
