@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "dev": "node server.js",
-    "build": "echo \"Build complete: static site served by server.js\"",
+    "build": "node scripts/build-public.mjs",
     "start": "node server.js"
   },
   "dependencies": {
