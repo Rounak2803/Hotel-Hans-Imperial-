@@ -3,6 +3,7 @@
  */
 
 const NAV_ICONS = {
+  roles: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
   dashboard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>`,
   billing: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>`,
   tables: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>`,
@@ -22,6 +23,7 @@ const THEME_ICONS = {
 };
 
 const NAV_ITEMS = [
+  { tab: 'roles', label: 'Rights and Roles', icon: 'roles', roles: ['admin'] },
   { tab: 'dashboard', label: 'Dashboard', icon: 'dashboard', roles: ['admin', 'manager'] },
   { tab: 'billing', label: 'Billing & Order', icon: 'billing', roles: ['admin', 'manager', 'cashier'] },
   { tab: 'tables', label: 'Table Status', icon: 'tables', roles: ['admin', 'manager', 'cashier'] },
@@ -75,17 +77,19 @@ const app = {
 
     const userRole = window.STATE.currentUser ? window.STATE.currentUser.role : '';
 
+    const shortcutItems = NAV_ITEMS.filter(i => i.tab !== 'roles');
+
     NAV_ITEMS.forEach(item => {
       if (item.roles.includes(userRole)) {
         const a = document.createElement('a');
         a.href = '#';
         a.className = `nav-item ${window.STATE.activeTab === item.tab ? 'active' : ''}`;
-        const index = NAV_ITEMS.findIndex(i => i.tab === item.tab);
-        const shortcutKey = `F${index + 1}`;
+        const shortcutIndex = shortcutItems.findIndex(i => i.tab === item.tab);
+        const shortcutHtml = shortcutIndex >= 0 ? `<kbd class="nav-shortcut-key">F${shortcutIndex + 1}</kbd>` : '';
         a.innerHTML = `
           <span class="nav-icon">${NAV_ICONS[item.icon] || ''}</span>
           <span style="flex: 1;">${item.label}</span>
-          <kbd class="nav-shortcut-key">${shortcutKey}</kbd>
+          ${shortcutHtml}
         `;
         
         // Add badges for specific sections
@@ -325,11 +329,12 @@ const app = {
         }
       }
       
-      // F1 - F9: Switch pages
+      // F1 - F9: Switch pages (Dashboard = F1, Billing = F2, etc.; Rights and Roles has no shortcut)
       const match = key.match(/^F([1-9])$/);
       if (match && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         const num = parseInt(match[1]);
-        const targetItem = NAV_ITEMS[num - 1];
+        const shortcutItems = NAV_ITEMS.filter(i => i.tab !== 'roles');
+        const targetItem = shortcutItems[num - 1];
         if (targetItem) {
           const userRole = window.STATE.currentUser ? window.STATE.currentUser.role : '';
           if (targetItem.roles.includes(userRole)) {
@@ -686,6 +691,11 @@ const app = {
 
     // Switch case for different sub-pages
     switch (window.STATE.activeTab) {
+      case 'roles':
+        titleHeader.innerText = 'Rights and Roles';
+        subtitleHeader.innerText = 'Manage registered platform users, allot roles, and configure access rights';
+        if (window.rolesPage) window.rolesPage.render(mainContainer);
+        break;
       case 'dashboard':
         titleHeader.innerText = 'Dashboard Overview';
         subtitleHeader.innerText = 'Performance summary and key operations status';
@@ -780,10 +790,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Always run initial sync on startup to download latest database from server
-  syncDatabase().then(() => {
-    if (window.STATE.currentUser) {
-      app.init();
-    }
-  });
+  // Boot main app shell immediately if a session is already active (live updates come from Firestore/local listeners)
+  if (window.STATE.currentUser) {
+    app.init();
+  }
 });

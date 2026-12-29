@@ -296,6 +296,86 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "date", "brandName", "qtySold", "rate", "totalSale", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DailySummary": {
+      "title": "DailySummary",
+      "description": "Persisted per-day revenue, tax, payment mode, expense, and KOT summary.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "totalRevenue": { "type": "number" },
+        "foodRevenue": { "type": "number" },
+        "barRevenue": { "type": "number" },
+        "totalSubtotal": { "type": "number" },
+        "totalTax": { "type": "number" },
+        "billCount": { "type": "number" },
+        "avgBillValue": { "type": "number" },
+        "cashTotal": { "type": "number" },
+        "upiTotal": { "type": "number" },
+        "cardTotal": { "type": "number" },
+        "otherTotal": { "type": "number" },
+        "expenseTotal": { "type": "number" },
+        "creditTotal": { "type": "number" },
+        "netCashFlow": { "type": "number" },
+        "exciseTotal": { "type": "number" },
+        "kotCount": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "totalRevenue", "foodRevenue", "barRevenue", "totalSubtotal", "totalTax", "billCount", "avgBillValue", "cashTotal", "upiTotal", "cardTotal", "otherTotal", "expenseTotal", "creditTotal", "netCashFlow", "exciseTotal", "kotCount", "updatedBy", "updatedAt"]
+    },
+    "AnalyticsTotals": {
+      "title": "AnalyticsTotals",
+      "description": "Fast single-document all-time KPI rollup stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "totalRevenue": { "type": "number" },
+        "foodRevenue": { "type": "number" },
+        "barRevenue": { "type": "number" },
+        "totalSubtotal": { "type": "number" },
+        "totalTax": { "type": "number" },
+        "totalBills": { "type": "number" },
+        "avgBillValue": { "type": "number" },
+        "cashTotal": { "type": "number" },
+        "upiTotal": { "type": "number" },
+        "cardTotal": { "type": "number" },
+        "otherTotal": { "type": "number" },
+        "totalExpenses": { "type": "number" },
+        "totalCredits": { "type": "number" },
+        "netBalance": { "type": "number" },
+        "totalExciseSale": { "type": "number" },
+        "totalKots": { "type": "number" },
+        "pendingKotCount": { "type": "number" },
+        "occupiedTableCount": { "type": "number" },
+        "totalInventoryLogs": { "type": "number" },
+        "totalSupplierLogs": { "type": "number" },
+        "totalAccountingLogs": { "type": "number" },
+        "totalExciseLogs": { "type": "number" },
+        "lastBillId": { "type": "string", "maxLength": 80 },
+        "lastBusinessDate": { "type": "string", "maxLength": 10 },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalRevenue", "foodRevenue", "barRevenue", "totalSubtotal", "totalTax", "totalBills", "avgBillValue", "totalExpenses", "totalCredits", "netBalance", "totalExciseSale", "totalKots", "updatedBy", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable append-only activity log for bills, KOTs, stock, accounting, excise, and settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "maxLength": 64 },
+        "entityType": { "type": "string", "maxLength": 64 },
+        "entityId": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "action", "entityType", "entityId", "summary", "date", "actorUid", "actorEmail", "actorRole", "createdAt"]
     }
   },
   "firestore": {
@@ -354,6 +434,18 @@
     "/hotels/{hotelId}/excise_closing/{entryId}": {
       "schema": { "$ref": "#/entities/ExciseEntry" },
       "description": "Bar FLR excise register entries."
+    },
+    "/hotels/{hotelId}/daily_summaries/{dateId}": {
+      "schema": { "$ref": "#/entities/DailySummary" },
+      "description": "Daily persisted revenue, tax, payment, expense, and KOT rollups."
+    },
+    "/hotels/{hotelId}/analytics/{docId}": {
+      "schema": { "$ref": "#/entities/AnalyticsTotals" },
+      "description": "All-time SaaS revenue and operational KPI rollup (e.g., totals)."
+    },
+    "/hotels/{hotelId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable append-only activity log across all modules."
     }
   }
 }

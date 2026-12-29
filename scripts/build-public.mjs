@@ -9,7 +9,7 @@ const OUT_DIR = path.join(ROOT, 'public');
 
 // Only copy public browser-facing files into public/ (never server.js, rules, blueprints, or .env)
 const PUBLIC_FILES = ['index.html', 'firebase-applet-config.json'];
-const PUBLIC_DIRS = ['css', 'js', 'images'];
+const PUBLIC_DIRS = ['css', 'js', 'images', 'data'];
 
 // Reset output directory cleanly
 fs.rmSync(OUT_DIR, { recursive: true, force: true });

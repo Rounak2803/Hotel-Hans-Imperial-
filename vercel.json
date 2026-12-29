@@ -20,6 +20,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/((?!css/|js/|images/|firebase-applet-config\\.json).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|css/|js/|images/|data/|firebase-applet-config\\.json).*)", "destination": "/index.html" }
   ]
 }

@@ -181,7 +181,7 @@ const DEFAULT_PRODUCTS = [
   { id: '202', name: 'Old Monk Rum', category: 'Rum', price: 110, emoji: '🥃', isBar: true, stock: 90, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 110 },
   { id: '203', name: 'Royal Challenge Whisky', category: 'Whisky', price: 140, emoji: '🥃', isBar: true, stock: 75, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 140 },
   { id: '204', name: 'Smirnoff Vodka', category: 'Vodka', price: 150, emoji: '🍸', isBar: true, stock: 80, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 150 },
-  { id: '205', name: 'Mojito Cocktail', category: 'Cocktail', price: 250, emoji: '🍹', isBar: true, stock: 50, counterStock: 0, unit: 'Glass' },
+  { id: '205', name: 'Mojito Cocktail', category: 'Cocktail', price: 250, emoji: '🍹', isBar: true, stock: 50, counterStock: 0, unit: 'Glass', bottleSizeMl: 750 },
   { id: '206', name: 'Teacher\'s Highland Cream', category: 'Whisky', price: 220, emoji: '🥃', isBar: true, stock: 45, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 220 },
   { id: '207', name: 'Budweiser Mild Beer', category: 'Beer', price: 210, emoji: '🍺', isBar: true, stock: 100, counterStock: 0, unit: 'Bottle', bottleSizeMl: 650 },
   { id: '208', name: 'Red Wine (Sula)', category: 'Wine', price: 280, emoji: '🍷', isBar: true, stock: 30, counterStock: 0, unit: 'Bottle', bottleSizeMl: 750, pegPrice30ml: 280 }
@@ -218,7 +218,22 @@ const SYNC_EXCLUDED_KEYS = new Set([
   'seeded_v3',
   'seeded_v4',
   'seeded_v5',
-  'seeded_v6'
+  'seeded_v6',
+  'analytics_totals',
+  'daily_summaries',
+  'audit_logs'
+]);
+
+const DIAGNOSTICS_ROLLUP_KEYS = new Set([
+  'orders',
+  'accounting',
+  'excise_closing',
+  'kots',
+  'tables',
+  'inventory_logs',
+  'supplier_logs',
+  'hotel_settings',
+  'business_date'
 ]);
 
 const _dirtyKeys = new Set();
@@ -229,6 +244,52 @@ let _lastSyncStatus = {
   state: 'idle',
   message: ''
 };
+
+function _safeNonNeg(val, fallback = 0) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.round(n * 100) / 100;
+}
+
+function _safeSigned(val, fallback = 0) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.round(n * 100) / 100;
+}
+
+function _safeDateStr(raw) {
+  const s = String(raw ?? '').trim().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function _splitOrderFoodBar(order) {
+  const total = _safeNonNeg(order?.total, 0);
+  const items = Array.isArray(order?.items) ? order.items : [];
+  if (!items.length) return { food: total, bar: 0 };
+  let rawFood = 0;
+  let rawBar = 0;
+  items.forEach((item) => {
+    if (!item || typeof item !== 'object') return;
+    const amt = _safeNonNeg(item.price, 0) * _safeNonNeg(item.qty ?? 1, 0);
+    if (item.isBar) rawBar += amt;
+    else rawFood += amt;
+  });
+  const rawSum = rawFood + rawBar;
+  if (rawSum <= 0) return { food: total, bar: 0 };
+  const bar = _safeNonNeg(total * (rawBar / rawSum), 0);
+  const food = _safeNonNeg(Math.max(0, total - bar), 0);
+  return { food, bar };
+}
+
+function _classifyMode(mode) {
+  const m = String(mode || '').toLowerCase();
+  if (m.includes('cash')) return 'cash';
+  if (m.includes('upi') || m.includes('gpay') || m.includes('phonepe') || m.includes('paytm') || m.includes('qr')) return 'upi';
+  if (m.includes('card') || m.includes('pos') || m.includes('credit') || m.includes('debit')) return 'card';
+  return 'other';
+}
 
 // Helper to load/save database keys
 const db = {
@@ -281,17 +342,247 @@ const db = {
       db.flushFirebaseSync();
     }, 300);
   },
+  computeLocalDiagnostics: () => {
+    const orders = Array.isArray(db.get('orders', [])) ? db.get('orders', []) : [];
+    const accounting = Array.isArray(db.get('accounting', [])) ? db.get('accounting', []) : [];
+    const excise = Array.isArray(db.get('excise_closing', [])) ? db.get('excise_closing', []) : [];
+    const kots = Array.isArray(db.get('kots', [])) ? db.get('kots', []) : [];
+    const tables = Array.isArray(db.get('tables', [])) ? db.get('tables', []) : [];
+    const inventoryLogs = Array.isArray(db.get('inventory_logs', [])) ? db.get('inventory_logs', []) : [];
+    const supplierLogs = Array.isArray(db.get('supplier_logs', [])) ? db.get('supplier_logs', []) : [];
+
+    const dayMap = new Map();
+    const ensureDay = (rawDate) => {
+      const d = _safeDateStr(rawDate);
+      if (!dayMap.has(d)) {
+        dayMap.set(d, {
+          date: d,
+          totalRevenue: 0,
+          foodRevenue: 0,
+          barRevenue: 0,
+          totalSubtotal: 0,
+          totalTax: 0,
+          billCount: 0,
+          avgBillValue: 0,
+          cashTotal: 0,
+          upiTotal: 0,
+          cardTotal: 0,
+          otherTotal: 0,
+          expenseTotal: 0,
+          creditTotal: 0,
+          netCashFlow: 0,
+          exciseTotal: 0,
+          kotCount: 0
+        });
+      }
+      return dayMap.get(d);
+    };
+
+    let totalRevenue = 0;
+    let foodRevenue = 0;
+    let barRevenue = 0;
+    let totalSubtotal = 0;
+    let totalTax = 0;
+    let cashTotal = 0;
+    let upiTotal = 0;
+    let cardTotal = 0;
+    let otherTotal = 0;
+    let lastBillId = '';
+    let lastBusinessDate = '';
+
+    orders.forEach((order) => {
+      const day = ensureDay(order?.date);
+      const total = _safeNonNeg(order?.total, 0);
+      const subtotal = _safeNonNeg(order?.subtotal, total);
+      const tax = _safeNonNeg(order?.tax, 0);
+      const { food, bar } = _splitOrderFoodBar(order);
+      const mode = _classifyMode(order?.paymentMode);
+
+      totalRevenue += total;
+      foodRevenue += food;
+      barRevenue += bar;
+      totalSubtotal += subtotal;
+      totalTax += tax;
+
+      day.totalRevenue += total;
+      day.foodRevenue += food;
+      day.barRevenue += bar;
+      day.totalSubtotal += subtotal;
+      day.totalTax += tax;
+      day.billCount += 1;
+
+      if (mode === 'cash') { cashTotal += total; day.cashTotal += total; }
+      else if (mode === 'upi') { upiTotal += total; day.upiTotal += total; }
+      else if (mode === 'card') { cardTotal += total; day.cardTotal += total; }
+      else { otherTotal += total; day.otherTotal += total; }
+
+      const bDate = _safeDateStr(order?.date);
+      if (!lastBusinessDate || bDate >= lastBusinessDate) {
+        lastBusinessDate = bDate;
+        lastBillId = String(order?.id || lastBillId).slice(0, 80);
+      }
+    });
+
+    let totalExpenses = 0;
+    let totalCredits = 0;
+    accounting.forEach((entry) => {
+      const day = ensureDay(entry?.date);
+      const amt = _safeNonNeg(entry?.amount, 0);
+      if (entry?.type === 'debit') {
+        totalExpenses += amt;
+        day.expenseTotal += amt;
+      } else {
+        totalCredits += amt;
+        day.creditTotal += amt;
+      }
+    });
+
+    let totalExciseSale = 0;
+    excise.forEach((entry) => {
+      const day = ensureDay(entry?.date);
+      const sale = _safeNonNeg(entry?.totalSale, 0);
+      totalExciseSale += sale;
+      day.exciseTotal += sale;
+    });
+
+    let pendingKotCount = 0;
+    kots.forEach((kot) => {
+      const day = ensureDay(kot?.date);
+      day.kotCount += 1;
+      if (kot?.status === 'pending' || kot?.status === 'cooking' || kot?.status === 'ready') {
+        pendingKotCount += 1;
+      }
+    });
+
+    const occupiedTableCount = tables.filter((t) => t?.status === 'occupied' || t?.status === 'payment_due').length;
+    const totalBills = orders.length;
+    const nowIso = new Date().toISOString();
+
+    const totals = {
+      totalRevenue: _safeNonNeg(totalRevenue),
+      foodRevenue: _safeNonNeg(foodRevenue),
+      barRevenue: _safeNonNeg(barRevenue),
+      totalSubtotal: _safeNonNeg(totalSubtotal),
+      totalTax: _safeNonNeg(totalTax),
+      totalBills,
+      avgBillValue: _safeNonNeg(totalBills > 0 ? totalRevenue / totalBills : 0),
+      cashTotal: _safeNonNeg(cashTotal),
+      upiTotal: _safeNonNeg(upiTotal),
+      cardTotal: _safeNonNeg(cardTotal),
+      otherTotal: _safeNonNeg(otherTotal),
+      totalExpenses: _safeNonNeg(totalExpenses),
+      totalCredits: _safeNonNeg(totalCredits),
+      netBalance: _safeSigned(totalCredits - totalExpenses),
+      totalExciseSale: _safeNonNeg(totalExciseSale),
+      totalKots: kots.length,
+      pendingKotCount,
+      occupiedTableCount,
+      totalInventoryLogs: inventoryLogs.length,
+      totalSupplierLogs: supplierLogs.length,
+      totalAccountingLogs: accounting.length,
+      totalExciseLogs: excise.length,
+      lastBillId,
+      lastBusinessDate: lastBusinessDate || _safeDateStr(db.get('business_date', null)),
+      updatedAt: nowIso,
+      source: 'demo_local'
+    };
+
+    const dailySummaries = Array.from(dayMap.values())
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((d) => ({
+        ...d,
+        totalRevenue: _safeNonNeg(d.totalRevenue),
+        foodRevenue: _safeNonNeg(d.foodRevenue),
+        barRevenue: _safeNonNeg(d.barRevenue),
+        totalSubtotal: _safeNonNeg(d.totalSubtotal),
+        totalTax: _safeNonNeg(d.totalTax),
+        avgBillValue: _safeNonNeg(d.billCount > 0 ? d.totalRevenue / d.billCount : 0),
+        cashTotal: _safeNonNeg(d.cashTotal),
+        upiTotal: _safeNonNeg(d.upiTotal),
+        cardTotal: _safeNonNeg(d.cardTotal),
+        otherTotal: _safeNonNeg(d.otherTotal),
+        expenseTotal: _safeNonNeg(d.expenseTotal),
+        creditTotal: _safeNonNeg(d.creditTotal),
+        netCashFlow: _safeSigned(d.creditTotal - d.expenseTotal),
+        exciseTotal: _safeNonNeg(d.exciseTotal),
+        updatedAt: nowIso
+      }));
+
+    return { totals, dailySummaries };
+  },
+  getLocalDiagnostics: () => db.get('analytics_totals', null),
+  getLocalAuditLogs: () => {
+    const logs = db.get('audit_logs', []);
+    return Array.isArray(logs) ? logs : [];
+  },
+  appendLocalAuditLog: (action, summary, amount = null) => {
+    try {
+      const existing = db.getLocalAuditLogs();
+      const user = window.STATE?.currentUser || db.get('session_user', null);
+      const entry = {
+        id: `LLOG-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        action: String(action || 'diagnostics_sync').slice(0, 64),
+        summary: String(summary || 'Diagnostics synced locally').slice(0, 300),
+        actor: user ? (user.email || user.username || user.name || 'demo') : 'demo',
+        role: user?.role || 'local',
+        date: _safeDateStr(db.get('business_date', null)),
+        createdAt: new Date().toISOString()
+      };
+      if (amount !== null && Number.isFinite(Number(amount)) && Number(amount) >= 0) {
+        entry.amount = _safeNonNeg(amount, 0);
+      }
+      const next = [entry, ...existing].slice(0, 100);
+      localStorage.setItem('hotelpro_audit_logs', JSON.stringify(next));
+      return entry;
+    } catch {
+      return null;
+    }
+  },
+  syncLocalDiagnostics: (reason = 'auto', changedKeys = []) => {
+    const { totals, dailySummaries } = db.computeLocalDiagnostics();
+    try {
+      localStorage.setItem('hotelpro_analytics_totals', JSON.stringify(totals));
+      localStorage.setItem('hotelpro_daily_summaries', JSON.stringify(dailySummaries));
+    } catch (e) {
+      console.warn('Could not persist local diagnostics:', e);
+    }
+
+    if (reason !== 'startup' && reason !== 'cross_tab') {
+      const detail = changedKeys.length ? ` (${changedKeys.join(', ')})` : '';
+      db.appendLocalAuditLog(
+        reason,
+        `Synced demo diagnostics${detail}: ₹${totals.totalRevenue.toFixed(2)} across ${totals.totalBills} bill(s)`,
+        totals.totalRevenue
+      );
+    }
+
+    _lastSyncStatus = {
+      backend: 'demo_local',
+      state: 'demo_synced',
+      lastSyncAt: totals.updatedAt,
+      message: 'Auto-synced locally across demo accounts. Sign in with Google for Firebase cloud sync.'
+    };
+
+    window.dispatchEvent(new CustomEvent('hotelpro:sync-status', { detail: { ..._lastSyncStatus, localTotals: totals } }));
+    return { ok: true, totals, dailySummaries, totalDaysPersisted: dailySummaries.length };
+  },
   flushFirebaseSync: async () => {
     if (_syncInFlight) return;
-    if (!window.firebaseSync || typeof window.firebaseSync.isCloudActive !== 'function' || !window.firebaseSync.isCloudActive()) {
-      _dirtyKeys.clear();
-      return;
-    }
     if (_dirtyKeys.size === 0) return;
 
-    _syncInFlight = true;
     const keysToPush = Array.from(_dirtyKeys);
     _dirtyKeys.clear();
+
+    // Always keep local demo diagnostics automatically synced whenever tracked data changes
+    if (keysToPush.some((k) => DIAGNOSTICS_ROLLUP_KEYS.has(k))) {
+      db.syncLocalDiagnostics('data_change', keysToPush);
+    }
+
+    if (!window.firebaseSync || typeof window.firebaseSync.isCloudActive !== 'function' || !window.firebaseSync.isCloudActive()) {
+      return;
+    }
+
+    _syncInFlight = true;
 
     try {
       for (const k of keysToPush) {
@@ -321,6 +612,51 @@ const db = {
       keys.forEach((k) => _dirtyKeys.add(k));
       return db.flushFirebaseSync();
     }
+    return Promise.resolve(db.syncLocalDiagnostics('manual_sync'));
+  },
+  ensureDefaultCatalog: (skipBackup = true) => {
+    const existing = Array.isArray(db.get('products', [])) ? db.get('products', []) : [];
+    const byId = new Map();
+    existing.forEach((p) => {
+      if (p && p.id !== undefined && p.id !== null) {
+        byId.set(String(p.id), p);
+      }
+    });
+
+    let added = 0;
+    let updated = 0;
+    const merged = [...existing];
+
+    DEFAULT_PRODUCTS.forEach((tpl) => {
+      const id = String(tpl.id);
+      if (!byId.has(id)) {
+        const clone = { ...tpl };
+        merged.push(clone);
+        byId.set(id, clone);
+        added += 1;
+      } else {
+        const cur = byId.get(id);
+        // Backfill missing bottle/unit metadata without overwriting custom prices or stock
+        if (tpl.bottleSizeMl && !cur.bottleSizeMl) {
+          cur.bottleSizeMl = tpl.bottleSizeMl;
+          updated += 1;
+        }
+        if (tpl.pegPrice30ml && cur.pegPrice30ml === undefined) {
+          cur.pegPrice30ml = tpl.pegPrice30ml;
+          updated += 1;
+        }
+        if (tpl.unit && !cur.unit) {
+          cur.unit = tpl.unit;
+          updated += 1;
+        }
+      }
+    });
+
+    if (added > 0 || updated > 0 || existing.length === 0) {
+      db.set('products', merged, skipBackup);
+    }
+
+    return { total: merged.length, added, updated, products: merged };
   }
 };
 
@@ -441,7 +777,36 @@ const STATE = {
   reportDeptFilter: 'all'
 };
 
+// Ensure full 162-item Hotel Hans Imperial catalog is present for all accounts
+try {
+  db.ensureDefaultCatalog(true);
+} catch {
+  /* ignore */
+}
+
 // Expose globally
+window.DEFAULT_CATALOG = DEFAULT_PRODUCTS;
 window.DB = db;
 window.STATE = STATE;
 window.PHYSICAL_WAITERS = PHYSICAL_WAITERS;
+
+// Auto-sync diagnostics by default on startup (including demo accounts)
+try {
+  db.syncLocalDiagnostics('startup');
+} catch {
+  /* ignore */
+}
+
+// Keep demo diagnostics live-synced across multiple browser tabs
+window.addEventListener('storage', (event) => {
+  if (!event.key || !event.key.startsWith('hotelpro_')) return;
+  const cleanKey = event.key.replace('hotelpro_', '');
+  if (cleanKey === 'analytics_totals' || cleanKey === 'daily_summaries' || cleanKey === 'audit_logs') {
+    window.dispatchEvent(new CustomEvent('hotelpro:sync-status', { detail: { state: 'demo_synced', source: 'cross_tab' } }));
+    return;
+  }
+  if (DIAGNOSTICS_ROLLUP_KEYS.has(cleanKey)) {
+    db.syncLocalDiagnostics('cross_tab', [cleanKey]);
+    window.dispatchEvent(new CustomEvent('hotelpro:data-synced'));
+  }
+});

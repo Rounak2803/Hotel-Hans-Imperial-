@@ -84,9 +84,16 @@ const itemmasterPage = {
             </p>
           </div>
 
-          <button class="btn btn-primary" onclick="itemmasterPage.openNewItemModal()" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
-            Register New Item
-          </button>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            ${(window.STATE.currentUser && (window.STATE.currentUser.role === 'admin' || window.STATE.currentUser.role === 'manager'))
+              ? `<button class="btn btn-outline" onclick="itemmasterPage.syncCatalog()" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
+                  Sync Catalog (162)
+                </button>`
+              : ''}
+            <button class="btn btn-primary" onclick="itemmasterPage.openNewItemModal()" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
+              Register New Item
+            </button>
+          </div>
         </div>
 
         <hr style="border: 0; border-top: 1px solid var(--border); margin: 14px 0;">
@@ -388,6 +395,26 @@ const itemmasterPage = {
   openNewItemModal: () => {
     window.app.route('inventory');
     window.utils.showToast('Use "Register New Product Profile" form in Inventory Stock.', 'info');
+  },
+
+  // Merge missing default 162-item catalog into local storage and Firebase Firestore
+  syncCatalog: async () => {
+    try {
+      let res;
+      if (window.firebaseSync && typeof window.firebaseSync.syncDefaultCatalog === 'function') {
+        res = await window.firebaseSync.syncDefaultCatalog();
+      } else {
+        res = window.DB.ensureDefaultCatalog(true);
+      }
+      const mainArea = document.getElementById('main-content-area');
+      if (mainArea && window.STATE.activeTab === 'itemmaster') {
+        itemmasterPage.render(mainArea);
+      }
+      const scope = res.cloudSynced ? 'and synced to Firebase Firestore' : '(saved locally — sign in with Google to sync to cloud)';
+      window.utils.showToast(`Catalog ready: ${res.total} items (${res.added} added) ${scope}.`, 'success');
+    } catch (err) {
+      window.utils.showToast(err.message || 'Could not sync menu catalog.', 'error');
+    }
   }
 };
 

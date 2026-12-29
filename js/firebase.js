@@ -60,6 +60,21 @@ let _lastSyncAt = null;
 let _lastError = null;
 let _unsubscribers = [];
 let _applyingRemote = false;
+let _analyticsTotals = null;
+let _rollupTimer = null;
+let _rollupInFlight = false;
+let _rollupPending = false;
+let _catalogAutoSynced = false;
+
+const ROLLUP_KEYS = new Set([
+  'orders',
+  'accounting',
+  'excise_closing',
+  'kots',
+  'tables',
+  'inventory_logs',
+  'supplier_logs'
+]);
 
 // Cache of last synced document payloads per collection (used for incremental diff writes)
 const _remoteCache = {
@@ -369,6 +384,7 @@ function getStatus() {
         }
       : null,
     lastSyncAt: _lastSyncAt,
+    analytics: _analyticsTotals,
     message: _cloudMessage,
     error: _lastError
   };
@@ -378,7 +394,151 @@ function isCloudReadyForWrite() {
   return Boolean(_initialized && db && _currentUser && _hotelMemberActive && _activeRole);
 }
 
+// =========================================================================
+// Authenticated /api Backend Client (Vercel Serverless & Express)
+// =========================================================================
+async function apiFetch(path, options = {}) {
+  await ensureInitialized();
+  if (!_currentUser) {
+    throw new Error('Sign in with Google to call the Firebase backend API.');
+  }
+  const idToken = await _currentUser.getIdToken();
+  const headers = {
+    Authorization: `Bearer ${idToken}`,
+    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(options.headers || {})
+  };
+  const resp = await fetch(path, {
+    ...options,
+    headers
+  });
+  let payload = null;
+  try {
+    payload = await resp.json();
+  } catch {
+    payload = null;
+  }
+  if (!resp.ok) {
+    throw new Error(payload?.error || `Backend API error (${resp.status}).`);
+  }
+  return payload;
+}
+
+async function getBackendAnalytics(date = null) {
+  const qs = date ? `?date=${encodeURIComponent(date)}` : '';
+  const result = await apiFetch(`/api/analytics${qs}`, { method: 'GET' });
+  if (result?.totals) {
+    _analyticsTotals = result.totals;
+    emitStatus();
+  }
+  return result;
+}
+
+function getAnalyticsTotals() {
+  return _analyticsTotals;
+}
+
+async function recomputeAnalytics(targetDate = null) {
+  if (!isCloudReadyForWrite()) {
+    throw new Error('Sign in with an authorized Google account to recompute totals.');
+  }
+  const canRollup = _activeRole === 'admin' || _activeRole === 'manager' || _activeRole === 'cashier';
+  if (!canRollup) return null;
+
+  const isFullRebuild = targetDate === 'ALL';
+  const result = await apiFetch(isFullRebuild ? '/api/summary' : '/api/analytics', {
+    method: 'POST',
+    body: JSON.stringify(isFullRebuild ? {} : (targetDate ? { date: targetDate } : {}))
+  });
+  if (result?.totals) {
+    _analyticsTotals = result.totals;
+    _lastSyncAt = new Date().toISOString();
+    emitStatus();
+  }
+  return result;
+}
+
+function scheduleRollupSync() {
+  if (!isCloudReadyForWrite()) return;
+  const canRollup = _activeRole === 'admin' || _activeRole === 'manager' || _activeRole === 'cashier';
+  if (!canRollup) return;
+
+  if (_rollupTimer) clearTimeout(_rollupTimer);
+  _rollupTimer = setTimeout(async () => {
+    _rollupTimer = null;
+    if (_rollupInFlight) {
+      _rollupPending = true;
+      return;
+    }
+    _rollupInFlight = true;
+    try {
+      await recomputeAnalytics(null);
+    } catch (err) {
+      console.warn('Background analytics rollup skipped:', err?.message || err);
+    } finally {
+      _rollupInFlight = false;
+      if (_rollupPending) {
+        _rollupPending = false;
+        scheduleRollupSync();
+      }
+    }
+  }, 1200);
+}
+
+async function logActivity(action, entityType, entityId, summary, amount = null) {
+  if (!isCloudReadyForWrite()) return null;
+  const cleanDate = safeDate(window.utils?.getBusinessDate?.());
+  const payload = {
+    action: safeStr(action, 64, 'activity'),
+    entityType: safeStr(entityType, 64, 'system'),
+    entityId: safeStr(entityId, 80, ''),
+    summary: safeStr(summary, 400, 'Activity recorded'),
+    date: cleanDate
+  };
+  if (amount !== null && amount !== undefined && Number.isFinite(Number(amount)) && Number(amount) >= 0) {
+    payload.amount = safeNonNegNum(amount, 0);
+  }
+
+  try {
+    return await apiFetch('/api/logs', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  } catch (apiErr) {
+    // Fallback direct write so immutable audit logs still persist if API route is offline
+    try {
+      const id = safeId(`LOG-${Date.now()}-${Math.floor(Math.random() * 10000)}`, 'LOG');
+      const docData = {
+        id,
+        ...payload,
+        actorUid: _currentUser.uid,
+        actorEmail: safeStr(_currentUser.email, 200, ''),
+        actorRole: safeStr(_activeRole, 40, 'staff'),
+        createdAt: serverTimestamp()
+      };
+      await setDoc(doc(db, 'hotels', HOTEL_ID, 'audit_logs', id), docData);
+      return { ok: true, log: docData };
+    } catch (fallbackErr) {
+      console.warn('Audit log write skipped:', fallbackErr?.message || apiErr?.message);
+      return null;
+    }
+  }
+}
+
+async function getAuditLogs(maxLimit = 50) {
+  if (!isCloudReadyForWrite()) return [];
+  const safeLimit = Math.max(1, Math.min(Number(maxLimit) || 50, 200));
+  const result = await apiFetch(`/api/logs?limit=${safeLimit}`, { method: 'GET' });
+  return Array.isArray(result?.logs) ? result.logs : [];
+}
+
 function stopListeners() {
+  if (_rollupTimer) {
+    clearTimeout(_rollupTimer);
+    _rollupTimer = null;
+  }
+  _rollupPending = false;
+  _catalogAutoSynced = false;
   while (_unsubscribers.length > 0) {
     const unsub = _unsubscribers.pop();
     try {
@@ -404,6 +564,8 @@ function refreshActiveUi() {
       else if (activeTab === 'inventory' && window.inventoryPage) window.inventoryPage.render(container);
       else if (activeTab === 'excise' && window.excisePage) window.excisePage.render(container);
       else if (activeTab === 'supplier' && window.supplierPage) window.supplierPage.render(container);
+      else if (activeTab === 'itemmaster' && window.itemmasterPage) window.itemmasterPage.render(container);
+      else if (activeTab === 'roles' && window.rolesPage) window.rolesPage.render(container);
     }
     if (window.app && typeof window.app.renderSidebar === 'function') {
       window.app.renderSidebar();
@@ -590,6 +752,25 @@ function startLiveListeners() {
     )
   );
 
+  // Live persisted KPI & revenue totals rollup listener
+  if (canCashier) {
+    const totalsRef = doc(db, 'hotels', HOTEL_ID, 'analytics', 'totals');
+    _unsubscribers.push(
+      onSnapshot(
+        totalsRef,
+        (snap) => {
+          if (snap.exists()) {
+            _analyticsTotals = snap.data();
+            emitStatus();
+          }
+        },
+        (err) => {
+          console.warn('Analytics totals listener paused:', err?.message || err);
+        }
+      )
+    );
+  }
+
   // Determine which collections this role is allowed to read
   const collectionsToWatch = ['products', 'tables', 'active_orders', 'kots'];
   if (canCashier) {
@@ -650,6 +831,32 @@ function startLiveListeners() {
             const isSeededMaster = colName === 'products' || colName === 'tables' || colName === 'suppliers';
             if (list.length > 0 || !isSeededMaster) {
               writeLocalSilently(colName, list);
+            }
+
+            // Always keep the universal 162-item menu present for every login & role
+            if (colName === 'products' && Array.isArray(window.DEFAULT_CATALOG) && window.DEFAULT_CATALOG.length > 0) {
+              const missing = window.DEFAULT_CATALOG.filter((tpl) => !_remoteCache.products.has(String(tpl.id)));
+              if (missing.length > 0) {
+                const merged = [...list];
+                missing.forEach((tpl) => merged.push({ ...tpl }));
+                writeLocalSilently('products', merged);
+
+                // Persist missing universal items into Firestore once per admin/manager session
+                if (canManage && !_catalogAutoSynced) {
+                  _catalogAutoSynced = true;
+                  apiFetch('/api/menu', { method: 'POST' })
+                    .catch(() => syncKey('products', merged))
+                    .then(() => {
+                      logActivity('catalog_seeded', 'products', HOTEL_ID, `Synced ${missing.length} universal menu item(s) to Firestore`);
+                    })
+                    .catch((err) => {
+                      _catalogAutoSynced = false;
+                      console.warn('Catalog auto-sync skipped:', err?.message || err);
+                    });
+                }
+              } else {
+                _catalogAutoSynced = true;
+              }
             }
           }
 
@@ -712,6 +919,14 @@ async function syncKey(key, value) {
       });
       _lastSyncAt = new Date().toISOString();
       emitStatus();
+      logActivity(
+        key === 'business_date' ? 'business_date_changed' : 'settings_updated',
+        'settings',
+        HOTEL_ID,
+        key === 'business_date'
+          ? `Business date updated to ${bDate}`
+          : `Establishment profile updated (${safeStr(settings.hotelName, 80, 'Hotel')})`
+      );
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `hotels/${HOTEL_ID}`);
     }
@@ -853,8 +1068,23 @@ async function syncKey(key, value) {
     }
   }
 
-  await commitOperations(ops);
+  const committed = await commitOperations(ops);
   emitStatus();
+
+  if (committed > 0) {
+    if (ROLLUP_KEYS.has(key)) {
+      scheduleRollupSync();
+    }
+    const loggedKeys = new Set(['orders', 'accounting', 'excise_closing', 'inventory_logs', 'supplier_logs', 'kots']);
+    if (loggedKeys.has(key)) {
+      logActivity(
+        `${key}_synced`,
+        key,
+        HOTEL_ID,
+        `Synced ${committed} change(s) in ${key.replace('_', ' ')}`
+      );
+    }
+  }
 }
 
 async function syncAllNow() {
@@ -890,9 +1120,27 @@ async function syncAllNow() {
     }
   }
 
+  let rollup = null;
+  const canRollup = _activeRole === 'admin' || _activeRole === 'manager' || _activeRole === 'cashier';
+  if (canRollup) {
+    try {
+      rollup = await recomputeAnalytics('ALL');
+    } catch (err) {
+      console.warn('Analytics summary rebuild skipped during sync:', err?.message || err);
+    }
+  }
+
+  await logActivity(
+    'full_sync',
+    'system',
+    HOTEL_ID,
+    `Full cloud sync completed (${totalOps} collections${rollup ? `, revenue ${rollup.totals?.totalRevenue?.toFixed?.(2) ?? 0}` : ''})`,
+    rollup?.totals?.totalRevenue ?? null
+  );
+
   _lastSyncAt = new Date().toISOString();
   emitStatus();
-  return { ok: true, syncedKeys: totalOps, lastSyncAt: _lastSyncAt };
+  return { ok: true, syncedKeys: totalOps, analytics: rollup?.totals || _analyticsTotals, lastSyncAt: _lastSyncAt };
 }
 
 // =========================================================================
@@ -945,6 +1193,7 @@ async function addOrUpdateMember(uid, email, name, role) {
         updatedAt: serverTimestamp()
       });
     }
+    logActivity('member_updated', 'member', cleanUid, `Authorized ${email} as ${cleanRole}`);
     return { ok: true, uid: cleanUid, role: cleanRole };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
@@ -960,6 +1209,7 @@ async function removeMember(uid) {
   const path = `hotels/${HOTEL_ID}/members/${cleanUid}`;
   try {
     await deleteDoc(doc(db, 'hotels', HOTEL_ID, 'members', cleanUid));
+    logActivity('member_removed', 'member', cleanUid, `Removed staff access for UID ${cleanUid}`);
     return { ok: true };
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
@@ -1050,6 +1300,100 @@ async function signOut() {
   }
 }
 
+async function syncDefaultCatalog() {
+  const localRes = window.DB?.ensureDefaultCatalog
+    ? window.DB.ensureDefaultCatalog(true)
+    : { total: 0, added: 0, updated: 0, products: [] };
+  if (isCloudReadyForWrite() && (_activeRole === 'admin' || _activeRole === 'manager')) {
+    await syncKey('products', localRes.products);
+    _catalogAutoSynced = true;
+    await logActivity('catalog_synced', 'products', HOTEL_ID, `Synced full ${localRes.total}-item catalog to Firestore (${localRes.added} added)`);
+    return { ...localRes, cloudSynced: true };
+  }
+  return { ...localRes, cloudSynced: false };
+}
+
+async function listRegisteredUsers() {
+  await ensureInitialized();
+  if (!isCloudReadyForWrite() || _activeRole !== 'admin') {
+    throw new Error('Only the hotel admin can view registered platform users.');
+  }
+  try {
+    const res = await apiFetch('/api/users', { method: 'GET' });
+    return Array.isArray(res?.users) ? res.users : [];
+  } catch {
+    // Direct Firestore fallback enforcing isAdmin() security rules
+    const [profilesSnap, membersSnap] = await Promise.all([
+      getDocs(query(collection(db, 'users'), limit(300))),
+      getDocs(query(collection(db, 'hotels', HOTEL_ID, 'members'), limit(300)))
+    ]);
+    const map = new Map();
+    profilesSnap.forEach((d) => {
+      const p = d.data();
+      const email = String(p.email || '').toLowerCase();
+      const isBootstrap = email === BOOTSTRAP_ADMIN_EMAIL;
+      map.set(d.id, {
+        uid: d.id,
+        email,
+        name: p.displayName || email || d.id,
+        role: isBootstrap ? 'admin' : (p.role || 'staff'),
+        active: isBootstrap,
+        authorized: isBootstrap,
+        isBootstrapAdmin: isBootstrap,
+        hasProfile: true
+      });
+    });
+    membersSnap.forEach((d) => {
+      const m = d.data();
+      const cur = map.get(d.id);
+      const email = String(m.email || cur?.email || '').toLowerCase();
+      const isBootstrap = email === BOOTSTRAP_ADMIN_EMAIL;
+      map.set(d.id, {
+        uid: d.id,
+        email,
+        name: m.name || cur?.name || email || d.id,
+        role: isBootstrap ? 'admin' : (m.role || 'cashier'),
+        active: isBootstrap ? true : Boolean(m.active),
+        authorized: isBootstrap ? true : Boolean(m.active),
+        isBootstrapAdmin: isBootstrap,
+        hasProfile: Boolean(cur?.hasProfile)
+      });
+    });
+    return Array.from(map.values());
+  }
+}
+
+async function assignUserRole({ action = 'assign', uid, email, name, role, active = true }) {
+  await ensureInitialized();
+  if (!isCloudReadyForWrite() || _activeRole !== 'admin') {
+    throw new Error('Only the hotel admin can assign or modify user roles.');
+  }
+  try {
+    return await apiFetch('/api/users', {
+      method: 'POST',
+      body: JSON.stringify({ action, uid, email, name, role, active })
+    });
+  } catch {
+    if (action === 'remove') {
+      return await removeMember(uid);
+    }
+    const res = await addOrUpdateMember(uid, email, name, role);
+    try {
+      const uRef = doc(db, 'users', safeId(uid, ''));
+      const uSnap = await getDoc(uRef);
+      if (uSnap.exists()) {
+        await updateDoc(uRef, {
+          role: ['admin', 'manager', 'cashier', 'kitchen', 'staff'].includes(role) ? role : 'staff',
+          updatedAt: serverTimestamp()
+        });
+      }
+    } catch {
+      /* ignore optional profile mirror failure */
+    }
+    return res;
+  }
+}
+
 window.firebaseSync = {
   init: ensureInitialized,
   signInWithGoogle,
@@ -1057,6 +1401,15 @@ window.firebaseSync = {
   testConnection,
   syncKey,
   syncAllNow,
+  syncDefaultCatalog,
+  listRegisteredUsers,
+  assignUserRole,
+  apiFetch,
+  recomputeAnalytics,
+  getBackendAnalytics,
+  getAnalyticsTotals,
+  getAuditLogs,
+  logActivity,
   listMembers,
   addOrUpdateMember,
   removeMember,

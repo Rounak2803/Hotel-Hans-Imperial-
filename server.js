@@ -2,13 +2,19 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import healthHandler from './api/health.js';
+import analyticsHandler from './api/analytics.js';
+import billsHandler from './api/bills.js';
+import logsHandler from './api/logs.js';
+import summaryHandler from './api/summary.js';
+import menuHandler from './api/menu.js';
+import usersHandler from './api/users.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
-const HOTEL_ID = (process.env.HOTEL_ID || 'main').trim() || 'main';
 
 // Read public Firebase web configuration (no secrets)
 let firebasePublicConfig = {
@@ -43,24 +49,20 @@ app.get('/firebase-applet-config.json', (req, res) => {
   res.status(200).json(firebasePublicConfig);
 });
 
-// Safe health endpoint (metadata only)
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    backend: 'firebase',
-    hotelId: HOTEL_ID,
-    firebase: {
-      configured: Boolean(firebasePublicConfig.projectId && firebasePublicConfig.firestoreDatabaseId),
-      projectId: firebasePublicConfig.projectId || null,
-      databaseId: firebasePublicConfig.firestoreDatabaseId || null,
-    },
-  });
-});
+// Mount shared /api handlers (identical logic for Vercel Serverless Functions & Express)
+app.all('/api/health', (req, res) => healthHandler(req, res));
+app.all('/api/menu', (req, res) => menuHandler(req, res));
+app.all('/api/users', (req, res) => usersHandler(req, res));
+app.all('/api/analytics', (req, res) => analyticsHandler(req, res));
+app.all('/api/bills', (req, res) => billsHandler(req, res));
+app.all('/api/logs', (req, res) => logsHandler(req, res));
+app.all('/api/summary', (req, res) => summaryHandler(req, res));
 
 // Serve only public frontend directories (never expose server.js, .env, rules, or blueprint)
 app.use('/css', express.static(path.join(__dirname, 'css')));
 app.use('/js', express.static(path.join(__dirname, 'js')));
 app.use('/images', express.static(path.join(__dirname, 'images')));
+app.use('/data', express.static(path.join(__dirname, 'data')));
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));

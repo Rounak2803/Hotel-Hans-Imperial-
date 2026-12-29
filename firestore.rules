@@ -262,6 +262,98 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidDailySummary(data) {
+      return data.keys().hasAll([
+          'date', 'totalRevenue', 'foodRevenue', 'barRevenue', 'totalSubtotal', 'totalTax',
+          'billCount', 'avgBillValue', 'cashTotal', 'upiTotal', 'cardTotal', 'otherTotal',
+          'expenseTotal', 'creditTotal', 'netCashFlow', 'exciseTotal', 'kotCount',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'date', 'totalRevenue', 'foodRevenue', 'barRevenue', 'totalSubtotal', 'totalTax',
+          'billCount', 'avgBillValue', 'cashTotal', 'upiTotal', 'cardTotal', 'otherTotal',
+          'expenseTotal', 'creditTotal', 'netCashFlow', 'exciseTotal', 'kotCount',
+          'updatedBy', 'updatedAt'
+        ])
+        && isValidDate(data.date)
+        && isNonNegNumber(data.totalRevenue)
+        && isNonNegNumber(data.foodRevenue)
+        && isNonNegNumber(data.barRevenue)
+        && isNonNegNumber(data.totalSubtotal)
+        && isNonNegNumber(data.totalTax)
+        && isNonNegNumber(data.billCount)
+        && isNonNegNumber(data.avgBillValue)
+        && isNonNegNumber(data.cashTotal)
+        && isNonNegNumber(data.upiTotal)
+        && isNonNegNumber(data.cardTotal)
+        && isNonNegNumber(data.otherTotal)
+        && isNonNegNumber(data.expenseTotal)
+        && isNonNegNumber(data.creditTotal)
+        && (data.netCashFlow is number && data.netCashFlow >= -1000000000 && data.netCashFlow <= 1000000000)
+        && isNonNegNumber(data.exciseTotal)
+        && isNonNegNumber(data.kotCount)
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalyticsTotals(data) {
+      return data.keys().hasAll([
+          'totalRevenue', 'foodRevenue', 'barRevenue', 'totalSubtotal', 'totalTax',
+          'totalBills', 'avgBillValue', 'totalExpenses', 'totalCredits', 'netBalance',
+          'totalExciseSale', 'totalKots', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'totalRevenue', 'foodRevenue', 'barRevenue', 'totalSubtotal', 'totalTax',
+          'totalBills', 'avgBillValue', 'cashTotal', 'upiTotal', 'cardTotal', 'otherTotal',
+          'totalExpenses', 'totalCredits', 'netBalance', 'totalExciseSale', 'totalKots',
+          'pendingKotCount', 'occupiedTableCount', 'totalInventoryLogs', 'totalSupplierLogs',
+          'totalAccountingLogs', 'totalExciseLogs', 'lastBillId', 'lastBusinessDate',
+          'updatedBy', 'updatedAt'
+        ])
+        && isNonNegNumber(data.totalRevenue)
+        && isNonNegNumber(data.foodRevenue)
+        && isNonNegNumber(data.barRevenue)
+        && isNonNegNumber(data.totalSubtotal)
+        && isNonNegNumber(data.totalTax)
+        && isNonNegNumber(data.totalBills)
+        && isNonNegNumber(data.avgBillValue)
+        && isOptNonNegNumber(data, 'cashTotal')
+        && isOptNonNegNumber(data, 'upiTotal')
+        && isOptNonNegNumber(data, 'cardTotal')
+        && isOptNonNegNumber(data, 'otherTotal')
+        && isNonNegNumber(data.totalExpenses)
+        && isNonNegNumber(data.totalCredits)
+        && (data.netBalance is number && data.netBalance >= -1000000000 && data.netBalance <= 1000000000)
+        && isNonNegNumber(data.totalExciseSale)
+        && isNonNegNumber(data.totalKots)
+        && isOptNonNegNumber(data, 'pendingKotCount')
+        && isOptNonNegNumber(data, 'occupiedTableCount')
+        && isOptNonNegNumber(data, 'totalInventoryLogs')
+        && isOptNonNegNumber(data, 'totalSupplierLogs')
+        && isOptNonNegNumber(data, 'totalAccountingLogs')
+        && isOptNonNegNumber(data, 'totalExciseLogs')
+        && isOptString(data, 'lastBillId', 80)
+        && isOptString(data, 'lastBusinessDate', 10)
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'action', 'entityType', 'entityId', 'summary', 'date', 'actorUid', 'actorEmail', 'actorRole', 'createdAt'])
+        && data.keys().hasOnly(['id', 'action', 'entityType', 'entityId', 'summary', 'amount', 'date', 'actorUid', 'actorEmail', 'actorRole', 'createdAt'])
+        && isValidId(data.id)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 64
+        && data.entityType is string && data.entityType.size() >= 1 && data.entityType.size() <= 64
+        && data.entityId is string && data.entityId.size() <= 80
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+        && isOptNonNegNumber(data, 'amount')
+        && isValidDate(data.date)
+        && isValidId(data.actorUid)
+        && data.actorEmail is string && data.actorEmail.size() <= 200
+        && data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
     function isValidExciseEntry(data) {
       return data.keys().hasAll(['id', 'date', 'brandName', 'qtySold', 'rate', 'totalSale', 'createdBy', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['id', 'date', 'brandId', 'brandName', 'qtySold', 'rate', 'totalSale', 'createdBy', 'createdAt', 'updatedAt'])
@@ -598,6 +690,75 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'brandId', 'brandName', 'qtySold', 'rate', 'totalSale', 'updatedAt'])
           && isAdmin();
         allow delete: if isVerified() && isValidId(hotelId) && isValidId(entryId) && isAdmin();
+      }
+
+      // Daily Revenue & Operational Summaries
+      match /daily_summaries/{dateId} {
+        allow get: if isVerified() && isValidId(hotelId) && isValidDate(dateId) && hasHotelRole(hotelId, ['manager', 'cashier']);
+        allow list: if hasHotelRole(hotelId, ['manager', 'cashier']);
+        allow create: if isVerified()
+          && isValidId(hotelId) && isValidDate(dateId)
+          && isValidDailySummary(incoming())
+          && incoming().date == dateId
+          && incoming().updatedBy == request.auth.uid
+          && incoming().updatedAt == request.time
+          && hasHotelRole(hotelId, ['manager', 'cashier']);
+        allow update: if isVerified()
+          && isValidId(hotelId) && isValidDate(dateId)
+          && isValidDailySummary(incoming())
+          && incoming().date == existing().date
+          && incoming().updatedBy == request.auth.uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'totalRevenue', 'foodRevenue', 'barRevenue', 'totalSubtotal', 'totalTax',
+            'billCount', 'avgBillValue', 'cashTotal', 'upiTotal', 'cardTotal', 'otherTotal',
+            'expenseTotal', 'creditTotal', 'netCashFlow', 'exciseTotal', 'kotCount',
+            'updatedBy', 'updatedAt'
+          ])
+          && hasHotelRole(hotelId, ['manager', 'cashier']);
+        allow delete: if isVerified() && isValidId(hotelId) && isValidDate(dateId) && isAdmin();
+      }
+
+      // All-Time KPI & Revenue Totals Rollup
+      match /analytics/{docId} {
+        allow get: if isVerified() && isValidId(hotelId) && isValidId(docId) && hasHotelRole(hotelId, ['manager', 'cashier']);
+        allow list: if hasHotelRole(hotelId, ['manager']);
+        allow create: if isVerified()
+          && isValidId(hotelId) && isValidId(docId)
+          && isValidAnalyticsTotals(incoming())
+          && incoming().updatedBy == request.auth.uid
+          && incoming().updatedAt == request.time
+          && hasHotelRole(hotelId, ['manager', 'cashier']);
+        allow update: if isVerified()
+          && isValidId(hotelId) && isValidId(docId)
+          && isValidAnalyticsTotals(incoming())
+          && incoming().updatedBy == request.auth.uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'totalRevenue', 'foodRevenue', 'barRevenue', 'totalSubtotal', 'totalTax',
+            'totalBills', 'avgBillValue', 'cashTotal', 'upiTotal', 'cardTotal', 'otherTotal',
+            'totalExpenses', 'totalCredits', 'netBalance', 'totalExciseSale', 'totalKots',
+            'pendingKotCount', 'occupiedTableCount', 'totalInventoryLogs', 'totalSupplierLogs',
+            'totalAccountingLogs', 'totalExciseLogs', 'lastBillId', 'lastBusinessDate',
+            'updatedBy', 'updatedAt'
+          ])
+          && hasHotelRole(hotelId, ['manager', 'cashier']);
+        allow delete: if isVerified() && isValidId(hotelId) && isValidId(docId) && isAdmin();
+      }
+
+      // Append-Only Immutable Audit Logs
+      match /audit_logs/{logId} {
+        allow get: if isVerified() && isValidId(hotelId) && isValidId(logId) && hasHotelRole(hotelId, ['manager']);
+        allow list: if hasHotelRole(hotelId, ['manager']);
+        allow create: if isVerified()
+          && isValidId(hotelId) && isValidId(logId)
+          && isValidAuditLog(incoming())
+          && incoming().id == logId
+          && incoming().actorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && isHotelMember(hotelId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(hotelId) && isValidId(logId) && isAdmin();
       }
     }
   }

@@ -63,9 +63,11 @@ const settingsPage = {
               <p><strong>Account:</strong> <span id="diag-cloud-user">Not signed in</span></p>
               <p><strong>Project ID:</strong> <span id="diag-project-id">—</span></p>
               <p><strong>Last Synced:</strong> <span id="diag-last-sync">—</span></p>
+              <p><strong>Cloud Revenue Totals:</strong> <span id="diag-cloud-revenue">—</span></p>
+              <p><strong>Cloud Bills &amp; Logs:</strong> <span id="diag-cloud-counts">—</span></p>
               <p id="diag-cloud-message" style="font-size: 0.78rem; color: var(--text-muted); margin: 0;"></p>
               <p><strong>Local Cache Used:</strong> ~${(JSON.stringify(localStorage).length / 1024).toFixed(2)} KB</p>
-              <p><strong>Version:</strong> HotelPro Enterprise Suite v3.0 (Firebase)</p>
+              <p><strong>Version:</strong> HotelPro Enterprise Suite v3.1 (Firebase API)</p>
             </div>
 
             <div style="display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap;">
@@ -77,6 +79,9 @@ const settingsPage = {
               </button>
               <button type="button" class="btn btn-outline" id="btn-sync-now" style="flex: 1; font-weight: 600;">
                 Sync to Firebase
+              </button>
+              <button type="button" class="btn btn-outline" id="btn-recompute-totals" style="flex: 1; font-weight: 600;">
+                Recompute Totals
               </button>
             </div>
 
@@ -213,17 +218,24 @@ const settingsPage = {
       if (!statusEl) return;
 
       const status = window.firebaseSync ? window.firebaseSync.getStatus() : null;
-      if (!status) {
-        statusEl.textContent = 'Loading Firebase SDK...';
-        return;
-      }
+      const appUser = window.STATE?.currentUser || null;
+      const isCloudActive = Boolean(status && status.connected);
+      const localTotals = window.DB && typeof window.DB.getLocalDiagnostics === 'function'
+        ? (window.DB.getLocalDiagnostics() || window.DB.computeLocalDiagnostics().totals)
+        : null;
 
-      if (status.state === 'connected') {
+      if (!status) {
+        statusEl.textContent = appUser && appUser.provider === 'local'
+          ? 'Demo Auto-Sync Active (Local)'
+          : 'Loading Firebase SDK...';
+      } else if (status.state === 'connected') {
         statusEl.textContent = 'Connected (Live Firestore Sync)';
       } else if (status.state === 'pending_approval') {
         statusEl.textContent = 'Awaiting Staff Approval';
       } else if (status.state === 'signed_out') {
-        statusEl.textContent = 'Local Mode (Not signed in to Google)';
+        statusEl.textContent = appUser && appUser.provider === 'local'
+          ? 'Demo Auto-Sync Active (Local — Sign in with Google for Cloud)'
+          : 'Local Mode (Not signed in to Google)';
       } else if (status.state === 'error') {
         statusEl.textContent = 'Sync Error';
       } else {
@@ -231,25 +243,71 @@ const settingsPage = {
       }
 
       if (userEl) {
-        userEl.textContent = status.user
-          ? `${status.user.email} (${status.user.role || 'unassigned'})`
-          : 'Not signed in';
+        if (status && status.user) {
+          userEl.textContent = `${status.user.email} (${status.user.role || 'unassigned'} · Firebase)`;
+        } else if (appUser) {
+          userEl.textContent = `${appUser.name || appUser.username} (${appUser.role || 'demo'} · Demo Account)`;
+        } else {
+          userEl.textContent = 'Not signed in';
+        }
       }
-      if (projEl) projEl.textContent = status.projectId || '—';
-      if (lastEl) lastEl.textContent = status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleTimeString() : '—';
-      if (msgEl) msgEl.textContent = status.message || '';
+      if (projEl) projEl.textContent = status?.projectId || '—';
+      if (lastEl) {
+        const ts = isCloudActive
+          ? (status.lastSyncAt || status.analytics?.updatedAt)
+          : (localTotals?.updatedAt || status?.lastSyncAt);
+        lastEl.textContent = ts ? new Date(ts).toLocaleTimeString() : '—';
+      }
+      if (msgEl) {
+        msgEl.textContent = isCloudActive
+          ? (status.message || '')
+          : (appUser && appUser.provider === 'local'
+            ? 'System diagnostics auto-sync locally for demo accounts across browser tabs. Sign in with Google to sync to Firebase cloud.'
+            : (status?.message || ''));
+      }
+
+      const revEl = document.getElementById('diag-cloud-revenue');
+      const cntEl = document.getElementById('diag-cloud-counts');
+      const cloudTotals = status?.analytics || (window.firebaseSync?.getAnalyticsTotals ? window.firebaseSync.getAnalyticsTotals() : null);
+      const totals = isCloudActive ? (cloudTotals || localTotals) : localTotals;
+      if (revEl) {
+        if (totals) {
+          const rev = Number(totals.totalRevenue || 0).toFixed(2);
+          const food = Number(totals.foodRevenue || 0).toFixed(2);
+          const bar = Number(totals.barRevenue || 0).toFixed(2);
+          const tag = isCloudActive && cloudTotals ? '' : ' [Demo Local]';
+          revEl.textContent = `₹${rev} (Food ₹${food} · Bar ₹${bar})${tag}`;
+        } else {
+          revEl.textContent = isCloudActive ? 'Not computed yet' : '—';
+        }
+      }
+      if (cntEl) {
+        if (totals) {
+          const bills = Number(totals.totalBills || 0);
+          const kots = Number(totals.totalKots || 0);
+          const ledger = Number(totals.totalAccountingLogs || 0);
+          const inv = Number(totals.totalInventoryLogs || 0);
+          const exc = Number(totals.totalExciseLogs || 0);
+          cntEl.textContent = `${bills} bills · ${kots} KOTs · ${ledger} ledger · ${inv} stock · ${exc} excise`;
+        } else {
+          cntEl.textContent = isCloudActive ? 'Click Recompute Totals to populate' : '—';
+        }
+      }
 
       if (signInBtn) {
-        signInBtn.style.display = status.user ? 'none' : 'inline-flex';
+        signInBtn.style.display = status?.user ? 'none' : 'inline-flex';
       }
       if (staffSection) {
-        const isCloudAdmin = Boolean(status.user && status.user.role === 'admin' && status.connected);
+        const isCloudAdmin = Boolean(status?.user && status.user.role === 'admin' && status.connected);
         staffSection.style.display = isCloudAdmin ? 'block' : 'none';
         if (isCloudAdmin) renderMembersList();
       }
     };
 
     refreshCloudDiagnostics();
+    if (window.firebaseSync && window.firebaseSync.isCloudActive && window.firebaseSync.isCloudActive()) {
+      window.firebaseSync.getBackendAnalytics().then(refreshCloudDiagnostics).catch(() => {});
+    }
     if (window._settingsSyncHandler) {
       window.removeEventListener('hotelpro:sync-status', window._settingsSyncHandler);
     }
@@ -292,15 +350,45 @@ const settingsPage = {
         const originalText = syncNowBtn.textContent;
         syncNowBtn.textContent = 'Syncing...';
         try {
-          if (!window.firebaseSync) throw new Error('Firebase is still loading.');
-          await window.firebaseSync.syncAllNow();
-          utils.showToast('All hotel records synced to Firebase Firestore!', 'success');
+          if (window.firebaseSync && window.firebaseSync.isCloudActive && window.firebaseSync.isCloudActive()) {
+            await window.firebaseSync.syncAllNow();
+            utils.showToast('All hotel records synced to Firebase Firestore!', 'success');
+          } else {
+            const res = window.DB.syncLocalDiagnostics('manual_sync');
+            utils.showToast(`Demo diagnostics synced locally (${res.totalDaysPersisted} day(s)). Sign in with Google for Firebase cloud sync.`, 'info');
+          }
           refreshCloudDiagnostics();
         } catch (err) {
-          utils.showToast(err.message || 'Firebase sync failed.', 'warning');
+          utils.showToast(err.message || 'Sync failed.', 'warning');
         } finally {
           syncNowBtn.disabled = false;
           syncNowBtn.textContent = originalText;
+        }
+      });
+    }
+
+    const recomputeBtn = document.getElementById('btn-recompute-totals');
+    if (recomputeBtn) {
+      recomputeBtn.addEventListener('click', async () => {
+        recomputeBtn.disabled = true;
+        const originalText = recomputeBtn.textContent;
+        recomputeBtn.textContent = 'Computing...';
+        try {
+          if (window.firebaseSync && window.firebaseSync.isCloudActive && window.firebaseSync.isCloudActive()) {
+            const result = await window.firebaseSync.recomputeAnalytics('ALL');
+            const days = result?.totalDaysPersisted ?? 0;
+            utils.showToast(`Saved revenue totals and ${days} daily summary record(s) to Firestore!`, 'success');
+          } else {
+            const result = window.DB.syncLocalDiagnostics('manual_recompute');
+            const days = result?.totalDaysPersisted ?? 0;
+            utils.showToast(`Recomputed demo diagnostics totals and ${days} daily summary record(s)!`, 'success');
+          }
+          refreshCloudDiagnostics();
+        } catch (err) {
+          utils.showToast(err.message || 'Could not recompute analytics totals.', 'warning');
+        } finally {
+          recomputeBtn.disabled = false;
+          recomputeBtn.textContent = originalText;
         }
       });
     }

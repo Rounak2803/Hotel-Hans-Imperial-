@@ -63,8 +63,16 @@ const auth = {
       };
       window.DB.set('session_user', window.STATE.currentUser, true);
 
+      // Ensure universal 162-item menu & System Diagnostics are synced on every demo login
+      if (window.DB && typeof window.DB.ensureDefaultCatalog === 'function') {
+        window.DB.ensureDefaultCatalog(true);
+      }
+      if (window.DB && typeof window.DB.syncLocalDiagnostics === 'function') {
+        window.DB.syncLocalDiagnostics('demo_login');
+      }
+
       if (window.utils && typeof window.utils.showToast === 'function') {
-        window.utils.showToast(`Signed in locally as ${window.STATE.currentUser.name}. Use Google Sign-In for Firebase cloud sync.`, 'info');
+        window.utils.showToast(`Signed in as ${window.STATE.currentUser.name} (demo diagnostics auto-synced). Use Google Sign-In for Firebase cloud sync.`, 'info');
       }
 
       if (localUser.role === 'kitchen') {
@@ -116,6 +124,9 @@ const auth = {
       if (mainApp) mainApp.classList.add('hidden');
       document.body.classList.add('auth-view');
     } else {
+      if (window.DB && typeof window.DB.ensureDefaultCatalog === 'function') {
+        window.DB.ensureDefaultCatalog(true);
+      }
       if (loginScreen) loginScreen.classList.add('hidden');
       if (mainApp) mainApp.classList.remove('hidden');
       document.body.classList.remove('auth-view');
