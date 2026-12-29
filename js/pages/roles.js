@@ -37,7 +37,7 @@ function formatRoleBadge(role) {
 
 function isCloudAdminActive() {
   const status = window.firebaseSync?.getStatus ? window.firebaseSync.getStatus() : null;
-  return Boolean(status && status.connected && status.user && status.user.role === 'admin');
+  return Boolean(status && status.user && status.user.role === 'admin' && window.firebaseSync.isCloudActive?.());
 }
 
 function getLocalUsersList() {
@@ -104,6 +104,22 @@ const rolesPage = {
         </div>
       </div>
 
+      <!-- Simple Pending Approvals / New Access Requests Block -->
+      <div class="card" id="roles-pending-card" style="border-left: 4px solid var(--warning);">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h3 class="card-title" style="margin: 0;">Pending Approvals &amp; New Access Requests</h3>
+            <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">
+              New Google sign-ups appear here until you approve them and allot a role.
+            </p>
+          </div>
+          <span class="badge badge-warning" id="roles-pending-badge">0 Pending</span>
+        </div>
+        <div id="roles-pending-list" style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-size: 0.84rem; color: var(--text-muted);">Checking for pending requests...</div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <div>
@@ -115,7 +131,7 @@ const rolesPage = {
             </p>
           </div>
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            <input type="text" id="roles-search-input" placeholder="Search name, email, or UID..." value="" style="padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-secondary); color: var(--text-primary); font-size: 0.85rem; min-width: 220px;">
+            <input type="text" id="roles-search-input" placeholder="Search name, email, or UID..." value="" style="padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-secondary); color: var(--text-primary); font-size: 0.85rem; flex: 1; min-width: 160px;">
             <button type="button" class="btn btn-outline btn-sm" id="btn-roles-refresh">Refresh List</button>
           </div>
         </div>
@@ -140,7 +156,7 @@ const rolesPage = {
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+      <div class="responsive-two-col">
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">${cloudMode ? 'Allot Role by Firebase UID' : 'Register New User Account'}</h3>
@@ -285,6 +301,37 @@ const rolesPage = {
     }
 
     rolesPage.loadUsers(container);
+
+    // Keep Rights and Roles live-updated when Firebase finishes connecting or a new user signs up
+    if (window._rolesSyncHandler) {
+      window.removeEventListener('hotelpro:sync-status', window._rolesSyncHandler);
+    }
+    if (window._rolesUsersHandler) {
+      window.removeEventListener('hotelpro:users-updated', window._rolesUsersHandler);
+    }
+    let lastCloudState = cloudMode;
+    window._rolesSyncHandler = () => {
+      if (window.STATE.activeTab !== 'roles') return;
+      const nowCloud = isCloudAdminActive();
+      if (nowCloud !== lastCloudState) {
+        lastCloudState = nowCloud;
+        const area = document.getElementById('main-content-area');
+        if (area) rolesPage.render(area);
+      }
+    };
+    window._rolesUsersHandler = (e) => {
+      if (window.STATE.activeTab !== 'roles' || !isCloudAdminActive()) return;
+      const liveUsers = Array.isArray(e?.detail) ? e.detail : [];
+      rolesPage._cachedCloudUsers = liveUsers.map((u) => ({
+        ...u,
+        source: u.hasProfile ? 'Firebase User' : 'Pre-Authorized'
+      }));
+      rolesPage.updateKpis(rolesPage._cachedCloudUsers);
+      rolesPage.renderPendingBlock(rolesPage._cachedCloudUsers, true, container);
+      rolesPage.renderRows(rolesPage._cachedCloudUsers, true, container);
+    };
+    window.addEventListener('hotelpro:sync-status', window._rolesSyncHandler);
+    window.addEventListener('hotelpro:users-updated', window._rolesUsersHandler);
   },
 
   mapLocalUsers: () => {
@@ -308,8 +355,21 @@ const rolesPage = {
     if (!cloudMode) {
       const localList = rolesPage.mapLocalUsers();
       rolesPage.updateKpis(localList);
+      rolesPage.renderPendingBlock(localList, false, container);
       rolesPage.renderRows(localList, false, container);
       return;
+    }
+
+    // Paint live cached list instantly while fetching fresh /api/users snapshot
+    const cached = window.firebaseSync?.getCachedRegisteredUsers ? window.firebaseSync.getCachedRegisteredUsers() : [];
+    if (Array.isArray(cached) && cached.length > 0) {
+      rolesPage._cachedCloudUsers = cached.map((u) => ({
+        ...u,
+        source: u.hasProfile ? 'Firebase User' : 'Pre-Authorized'
+      }));
+      rolesPage.updateKpis(rolesPage._cachedCloudUsers);
+      rolesPage.renderPendingBlock(rolesPage._cachedCloudUsers, true, container);
+      rolesPage.renderRows(rolesPage._cachedCloudUsers, true, container);
     }
 
     try {
@@ -319,10 +379,15 @@ const rolesPage = {
         source: u.hasProfile ? 'Firebase User' : 'Pre-Authorized'
       }));
       rolesPage.updateKpis(rolesPage._cachedCloudUsers);
+      rolesPage.renderPendingBlock(rolesPage._cachedCloudUsers, true, container);
       rolesPage.renderRows(rolesPage._cachedCloudUsers, true, container);
     } catch (err) {
+      const pendingEl = document.getElementById('roles-pending-list');
+      if (pendingEl && (!rolesPage._cachedCloudUsers || rolesPage._cachedCloudUsers.length === 0)) {
+        pendingEl.textContent = err.message || 'Could not load pending access requests.';
+      }
       const tbody = document.getElementById('roles-users-tbody');
-      if (tbody) {
+      if (tbody && (!rolesPage._cachedCloudUsers || rolesPage._cachedCloudUsers.length === 0)) {
         tbody.innerHTML = '';
         const tr = document.createElement('tr');
         const td = document.createElement('td');
@@ -333,6 +398,125 @@ const rolesPage = {
         tbody.appendChild(tr);
       }
     }
+  },
+
+  renderPendingBlock: (users, cloudMode, container) => {
+    const listEl = document.getElementById('roles-pending-list');
+    const badgeEl = document.getElementById('roles-pending-badge');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    const pendingUsers = (Array.isArray(users) ? users : []).filter((u) => !u.authorized && !u.isBootstrapAdmin);
+    if (badgeEl) {
+      badgeEl.textContent = `${pendingUsers.length} Pending`;
+      badgeEl.className = `badge ${pendingUsers.length > 0 ? 'badge-warning' : 'badge-success'}`;
+    }
+
+    if (!cloudMode && pendingUsers.length === 0) {
+      const note = document.createElement('div');
+      note.style.cssText = 'font-size:0.84rem;color:var(--text-muted);padding:4px 0;';
+      note.textContent = 'Sign in with Google as Admin to view and approve live Firebase sign-up requests.';
+      listEl.appendChild(note);
+      return;
+    }
+
+    if (pendingUsers.length === 0) {
+      const note = document.createElement('div');
+      note.style.cssText = 'font-size:0.84rem;color:var(--text-muted);padding:4px 0;';
+      note.textContent = 'No pending access requests right now. New Google sign-ups appear here automatically.';
+      listEl.appendChild(note);
+      return;
+    }
+
+    pendingUsers.forEach((u) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;background:var(--surface-hover);border:1px solid var(--border);border-radius:var(--radius-sm);';
+
+      const info = document.createElement('div');
+      info.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 180px;word-break:break-word;';
+      const nameEl = document.createElement('div');
+      nameEl.style.fontWeight = '700';
+      nameEl.textContent = u.name || u.email || u.uid;
+      const emailEl = document.createElement('div');
+      emailEl.style.cssText = 'font-size:0.82rem;color:var(--text-secondary);';
+      emailEl.textContent = u.email || '—';
+      const uidEl = document.createElement('div');
+      uidEl.style.cssText = 'font-size:0.7rem;color:var(--text-muted);font-family:monospace;';
+      uidEl.textContent = u.uid ? `UID: ${u.uid}` : '';
+      info.appendChild(nameEl);
+      info.appendChild(emailEl);
+      if (u.uid) info.appendChild(uidEl);
+
+      const controls = document.createElement('div');
+      controls.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+
+      const select = document.createElement('select');
+      select.style.cssText = 'padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-secondary);color:var(--text-primary);font-size:0.82rem;';
+      ROLE_OPTIONS.forEach((opt) => {
+        const o = document.createElement('option');
+        o.value = opt.value;
+        o.textContent = opt.label;
+        if (opt.value === 'cashier') o.selected = true;
+        select.appendChild(o);
+      });
+
+      const approveBtn = document.createElement('button');
+      approveBtn.type = 'button';
+      approveBtn.className = 'btn btn-primary btn-sm';
+      approveBtn.textContent = 'Approve & Allot Role';
+      approveBtn.addEventListener('click', async () => {
+        const chosenRole = select.value;
+        approveBtn.disabled = true;
+        try {
+          await window.firebaseSync.assignUserRole({
+            action: 'assign',
+            uid: u.uid,
+            email: u.email,
+            name: u.name,
+            role: chosenRole,
+            active: true
+          });
+          utils.showToast(`Approved ${u.email} as ${chosenRole.toUpperCase()}!`, 'success');
+          rolesPage.loadUsers(container || document.getElementById('main-content-area'));
+        } catch (err) {
+          utils.showToast(err.message || 'Could not approve user.', 'error');
+          approveBtn.disabled = false;
+        }
+      });
+
+      const rejectBtn = document.createElement('button');
+      rejectBtn.type = 'button';
+      rejectBtn.className = 'btn btn-outline btn-sm';
+      rejectBtn.textContent = 'Reject';
+      rejectBtn.addEventListener('click', () => {
+        utils.confirm(
+          'Reject Access Request?',
+          `Remove pending access request for ${u.name || u.email}?`,
+          async () => {
+            try {
+              await window.firebaseSync.assignUserRole({
+                action: 'remove',
+                uid: u.uid,
+                email: u.email,
+                name: u.name
+              });
+              utils.showToast(`Removed request for ${u.email}.`, 'info');
+              rolesPage.loadUsers(container || document.getElementById('main-content-area'));
+            } catch (err) {
+              utils.showToast(err.message || 'Could not reject request.', 'error');
+            }
+          }
+        );
+      });
+
+      controls.appendChild(select);
+      controls.appendChild(approveBtn);
+      controls.appendChild(rejectBtn);
+
+      row.appendChild(info);
+      row.appendChild(controls);
+      listEl.appendChild(row);
+    });
   },
 
   updateKpis: (users) => {

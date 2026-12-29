@@ -130,6 +130,10 @@ const app = {
       const clone = toggleBtn.cloneNode(true);
       toggleBtn.parentNode.replaceChild(clone, toggleBtn);
       clone.addEventListener('click', () => {
+        if (window.innerWidth <= 960) {
+          app.toggleMobileSidebar();
+          return;
+        }
         window.STATE.sidebarCollapsed = !window.STATE.sidebarCollapsed;
         if (window.STATE.sidebarCollapsed) {
           sidebar.classList.add('collapsed');
@@ -140,6 +144,31 @@ const app = {
         }
       });
     }
+
+    // Mobile slide-over drawer controls
+    const mobileMenuBtn = document.getElementById('mobile-menu-toggle');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (mobileMenuBtn) {
+      mobileMenuBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        app.toggleMobileSidebar();
+      });
+    }
+    if (backdrop) {
+      backdrop.addEventListener('click', () => {
+        app.closeMobileSidebar();
+      });
+    }
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 960) {
+        app.closeMobileSidebar();
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        app.closeMobileSidebar();
+      }
+    });
 
     // Top search bar logic: routes to Billing and filters
     const searchInput = document.getElementById('global-search-input');
@@ -677,6 +706,7 @@ const app = {
     window.DB.set('state_activeTab', window.STATE.activeTab);
 
     // Update active state in sidebar
+    app.closeMobileSidebar();
     app.renderSidebar();
 
     // Render corresponding page view
@@ -751,6 +781,34 @@ const app = {
         subtitleHeader.innerText = 'Profile configurations and defaults settings';
         if (window.settingsPage) window.settingsPage.render(mainContainer);
         break;
+    }
+  },
+
+  toggleMobileSidebar: (forceOpen) => {
+    const sidebar = document.querySelector('.sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    const menuBtn = document.getElementById('mobile-menu-toggle');
+    if (!sidebar) return;
+
+    const shouldOpen = typeof forceOpen === 'boolean'
+      ? forceOpen
+      : !sidebar.classList.contains('mobile-open');
+
+    sidebar.classList.toggle('mobile-open', shouldOpen);
+    if (backdrop) backdrop.classList.toggle('hidden', !shouldOpen);
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', String(shouldOpen));
+    document.body.style.overflow = shouldOpen ? 'hidden' : '';
+  },
+
+  closeMobileSidebar: () => {
+    const sidebar = document.querySelector('.sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    const menuBtn = document.getElementById('mobile-menu-toggle');
+    if (sidebar) sidebar.classList.remove('mobile-open');
+    if (backdrop) backdrop.classList.add('hidden');
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    if (document.body.style.overflow === 'hidden') {
+      document.body.style.overflow = '';
     }
   }
 };

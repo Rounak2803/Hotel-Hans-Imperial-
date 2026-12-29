@@ -128,7 +128,7 @@ const itemmasterPage = {
 
       <!-- Main Item Master Table -->
       <div class="card">
-        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
           <h3 class="card-title">All Catalog Items (${filtered.length} visible)</h3>
           <span style="font-size: 0.78rem; color: var(--text-muted);">
             Showing ${filtered.length} of ${totalCount} total items

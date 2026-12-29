@@ -37,8 +37,8 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const [profiles, members] = await Promise.all([
-        listDocuments('users', user.idToken, { maxDocs: 300 }).catch(() => []),
-        listDocuments(`hotels/${hotelId}/members`, user.idToken, { maxDocs: 300 }).catch(() => [])
+        listDocuments('users', user.idToken, { maxDocs: 300 }),
+        listDocuments(`hotels/${hotelId}/members`, user.idToken, { maxDocs: 300 })
       ]);
 
       const mergedMap = new Map();

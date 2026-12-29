@@ -14,7 +14,7 @@ const settingsPage = {
     const currentBusinessDate = window.utils.getBusinessDate();
 
     const html = `
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex-wrap: wrap;">
+      <div class="responsive-two-col">
         <!-- Left: Hotel Profile configuration -->
         <div class="card">
           <div class="card-header">
@@ -90,7 +90,7 @@ const settingsPage = {
               <p style="font-size: 0.76rem; color: var(--text-muted); margin: 0 0 8px 0;">
                 Authorize staff Google accounts using their Firebase UID to collaborate in real time.
               </p>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+              <div class="responsive-two-col" style="gap: 8px; margin-bottom: 8px;">
                 <input type="text" id="member-uid-input" placeholder="Firebase User UID">
                 <input type="email" id="member-email-input" placeholder="Staff Email">
                 <input type="text" id="member-name-input" placeholder="Staff Name">

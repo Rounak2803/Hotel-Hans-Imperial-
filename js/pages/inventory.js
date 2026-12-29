@@ -35,7 +35,7 @@ const inventoryPage = {
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; flex-wrap: wrap;">
+      <div class="responsive-split-inv">
         <!-- Left Column: Product Stock Table -->
         <div class="card">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">

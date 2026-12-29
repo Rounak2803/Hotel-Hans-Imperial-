@@ -260,7 +260,7 @@ const reportsPage = {
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex-wrap: wrap; margin-top: 4px;">
+      <div class="responsive-two-col" style="margin-top: 4px;">
         <!-- Left: Sales Distribution Charts (HTML + CSS) -->
         <div class="card">
           <div class="card-header">
@@ -404,7 +404,7 @@ const reportsPage = {
 
                 <div style="display: flex; align-items: center; gap: 6px;">
                   <label for="item-report-product-select" style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">Select Item:</label>
-                  <select id="item-report-product-select" style="padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; min-width: 220px;">
+                  <select id="item-report-product-select" style="padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; min-width: 180px; max-width: 100%;">
                     ${productsList.map(p => `<option value="${p.id}" ${p.id === selPid ? 'selected' : ''}>${p.name} (#${p.id})</option>`).join('')}
                   </select>
                 </div>

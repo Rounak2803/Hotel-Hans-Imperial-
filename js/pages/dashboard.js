@@ -69,7 +69,7 @@ const dashboardPage = {
       </div>
 
       <!-- Main Columns Grid -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 4px; flex: 1; min-height: 350px; flex-wrap: wrap;">
+      <div class="responsive-two-col" style="margin-top: 4px; flex: 1; min-height: 350px;">
         <!-- Left Side: Recent Orders -->
         <div class="card">
           <div class="card-header">

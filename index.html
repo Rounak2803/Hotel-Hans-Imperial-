@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f9">
   <title>Hotel Hans Imperial & Bar — Management Suite</title>
   <meta name="description" content="Hospitality POS, billing, table management, KOT kitchen tracker, inventory, excise register, accounting, and reporting suite.">
   <meta property="og:title" content="Hotel Hans Imperial & Bar — Management Suite">
   <meta property="og:description" content="Hospitality POS, billing, table management, KOT kitchen tracker, inventory, excise register, accounting, and reporting suite.">
 
   <!-- Application stylesheet -->
-  <link rel="stylesheet" href="css/main.css?v=22">
+  <link rel="stylesheet" href="css/main.css?v=23">
 </head>
 <body>
 
@@ -77,7 +78,7 @@
 
       <div style="margin-top: 22px; padding: 14px; background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius-sm);">
         <div style="font-size: 0.66rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 9px;">Demo accounts</div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px;">
+        <div class="demo-login-grid">
           <button type="button" class="btn btn-outline btn-sm" onclick="quickLogin('admin', '123')">Admin</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="quickLogin('manager', '123')">Manager</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="quickLogin('cashier', '123')">Cashier</button>
@@ -139,13 +140,23 @@
       </div>
     </aside>
 
+    <!-- Mobile slide-over backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
     <!-- Main Content Area -->
     <main class="main-content">
       <!-- Topbar Header -->
       <header class="topbar">
         <div class="topbar-left">
-          <h2 id="page-title-text">Dashboard Overview</h2>
-          <span id="page-subtitle-text">Performance summary and key operations status</span>
+          <button type="button" class="btn-icon mobile-menu-btn" id="mobile-menu-toggle" title="Open navigation menu" aria-label="Open navigation menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <div class="topbar-title-group">
+            <h2 id="page-title-text">Dashboard Overview</h2>
+            <span id="page-subtitle-text">Performance summary and key operations status</span>
+          </div>
         </div>
 
         <div class="topbar-right">
@@ -207,19 +218,19 @@
   <script src="js/data.js?v=27"></script>
   <script src="js/utils.js?v=24"></script>
   <script src="js/auth.js?v=31"></script>
-  <script src="js/pages/dashboard.js?v=24"></script>
+  <script src="js/pages/dashboard.js?v=25"></script>
   <script src="js/pages/billing.js?v=24"></script>
   <script src="js/pages/tables.js?v=24"></script>
   <script src="js/pages/kitchen.js?v=24"></script>
-  <script src="js/pages/inventory.js?v=24"></script>
-  <script src="js/pages/itemmaster.js?v=27"></script>
-  <script src="js/pages/accounting.js?v=24"></script>
+  <script src="js/pages/inventory.js?v=25"></script>
+  <script src="js/pages/itemmaster.js?v=28"></script>
+  <script src="js/pages/accounting.js?v=25"></script>
   <script src="js/pages/excise.js?v=24"></script>
-  <script src="js/pages/reports.js?v=24"></script>
-  <script src="js/pages/settings.js?v=26"></script>
-  <script src="js/pages/supplier.js?v=24"></script>
-  <script src="js/pages/roles.js?v=29"></script>
-  <script src="js/app.js?v=30"></script>
-  <script type="module" src="js/firebase.js?v=31"></script>
+  <script src="js/pages/reports.js?v=25"></script>
+  <script src="js/pages/settings.js?v=27"></script>
+  <script src="js/pages/supplier.js?v=25"></script>
+  <script src="js/pages/roles.js?v=33"></script>
+  <script src="js/app.js?v=31"></script>
+  <script type="module" src="js/firebase.js?v=32"></script>
 </body>
 </html>

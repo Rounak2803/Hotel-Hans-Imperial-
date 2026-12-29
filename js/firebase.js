@@ -65,6 +65,9 @@ let _rollupTimer = null;
 let _rollupInFlight = false;
 let _rollupPending = false;
 let _catalogAutoSynced = false;
+let _registeredUsersCache = [];
+let _rawProfilesMap = new Map();
+let _rawMembersMap = new Map();
 
 const ROLLUP_KEYS = new Set([
   'orders',
@@ -539,6 +542,9 @@ function stopListeners() {
   }
   _rollupPending = false;
   _catalogAutoSynced = false;
+  _registeredUsersCache = [];
+  _rawProfilesMap.clear();
+  _rawMembersMap.clear();
   while (_unsubscribers.length > 0) {
     const unsub = _unsubscribers.pop();
     try {
@@ -770,6 +776,82 @@ function startLiveListeners() {
         },
         (err) => {
           console.warn('Analytics totals listener paused:', err?.message || err);
+        }
+      )
+    );
+  }
+
+  // Live new sign-ups & access requests watcher for Admins
+  if (_activeRole === 'admin') {
+    const rebuildMergedUsers = () => {
+      const merged = new Map();
+      _rawProfilesMap.forEach((p, uid) => {
+        const email = String(p.email || '').trim().toLowerCase();
+        const isBootstrap = email === BOOTSTRAP_ADMIN_EMAIL;
+        merged.set(uid, {
+          uid,
+          email,
+          name: p.displayName || email || uid,
+          profileRole: p.role || 'staff',
+          memberRole: isBootstrap ? 'admin' : null,
+          role: isBootstrap ? 'admin' : (p.role || 'staff'),
+          active: isBootstrap,
+          authorized: isBootstrap,
+          isBootstrapAdmin: isBootstrap,
+          hasProfile: true,
+          updatedAt: p.updatedAt || p.createdAt || null
+        });
+      });
+      _rawMembersMap.forEach((m, uid) => {
+        const cur = merged.get(uid);
+        const email = String(m.email || cur?.email || '').trim().toLowerCase();
+        const isBootstrap = email === BOOTSTRAP_ADMIN_EMAIL;
+        merged.set(uid, {
+          uid,
+          email,
+          name: m.name || cur?.name || email || uid,
+          profileRole: cur?.profileRole || m.role || 'cashier',
+          memberRole: m.role || 'cashier',
+          role: isBootstrap ? 'admin' : (m.role || 'cashier'),
+          active: isBootstrap ? true : Boolean(m.active),
+          authorized: isBootstrap ? true : Boolean(m.active),
+          isBootstrapAdmin: isBootstrap,
+          hasProfile: Boolean(cur?.hasProfile),
+          updatedAt: m.updatedAt || cur?.updatedAt || m.createdAt || null
+        });
+      });
+      _registeredUsersCache = Array.from(merged.values()).sort((a, b) => {
+        if (a.isBootstrapAdmin !== b.isBootstrapAdmin) return a.isBootstrapAdmin ? -1 : 1;
+        if (a.authorized !== b.authorized) return a.authorized ? 1 : -1;
+        return String(a.name || a.email).localeCompare(String(b.name || b.email));
+      });
+      window.dispatchEvent(new CustomEvent('hotelpro:users-updated', { detail: _registeredUsersCache }));
+    };
+
+    _unsubscribers.push(
+      onSnapshot(
+        query(collection(db, 'users'), limit(300)),
+        (snap) => {
+          _rawProfilesMap.clear();
+          snap.forEach((d) => _rawProfilesMap.set(d.id, d.data()));
+          rebuildMergedUsers();
+        },
+        (err) => {
+          console.warn('Users directory listener error:', err?.message || err);
+        }
+      )
+    );
+
+    _unsubscribers.push(
+      onSnapshot(
+        query(collection(db, 'hotels', HOTEL_ID, 'members'), limit(300)),
+        (snap) => {
+          _rawMembersMap.clear();
+          snap.forEach((d) => _rawMembersMap.set(d.id, d.data()));
+          rebuildMergedUsers();
+        },
+        (err) => {
+          console.warn('Members directory listener error:', err?.message || err);
         }
       )
     );
@@ -1466,6 +1548,10 @@ async function assignUserRole({ action = 'assign', uid, email, name, role, activ
   }
 }
 
+function getCachedRegisteredUsers() {
+  return _registeredUsersCache;
+}
+
 window.firebaseSync = {
   init: ensureInitialized,
   signInWithGoogle,
@@ -1476,6 +1562,7 @@ window.firebaseSync = {
   syncAllNow,
   syncDefaultCatalog,
   listRegisteredUsers,
+  getCachedRegisteredUsers,
   assignUserRole,
   apiFetch,
   recomputeAnalytics,

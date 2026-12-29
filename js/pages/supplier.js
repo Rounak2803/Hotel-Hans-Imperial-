@@ -49,7 +49,7 @@ const supplierPage = {
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; flex-wrap: wrap;">
+      <div class="responsive-split-wide">
         <!-- Left Column: Supplier Ledger Transactions -->
         <div class="card">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
