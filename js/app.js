@@ -747,6 +747,20 @@ const app = {
 
 // Live synchronization with server database
 let lastSyncTimestamp = 0;
+const SHARED_HISTORY_KEYS = new Set(['orders', 'kots', 'inventory_logs', 'accounting', 'supplier_logs', 'excise_closing']);
+
+function mergeSharedHistory(localRows, serverRows) {
+  const local = Array.isArray(localRows) ? localRows : [];
+  const remote = Array.isArray(serverRows) ? serverRows : [];
+  const remoteIds = new Set(remote.map(row => String(row && row.id != null ? row.id : JSON.stringify(row))));
+  const localOnly = local.some(row => !remoteIds.has(String(row && row.id != null ? row.id : JSON.stringify(row))));
+  const merged = new Map();
+  local.forEach(row => merged.set(String(row && row.id != null ? row.id : JSON.stringify(row)), row));
+  // Server copies win for the same ID because they contain the shared latest state.
+  remote.forEach(row => merged.set(String(row && row.id != null ? row.id : JSON.stringify(row)), row));
+  return { rows: Array.from(merged.values()), localOnly };
+}
+
 async function syncDatabase() {
   try {
     if (!window.STATE) return;
@@ -761,12 +775,23 @@ async function syncDatabase() {
       const serverData = await dbResponse.json();
       
       let hasKeysUpdated = false;
+      let hasLocalHistoryToUpload = false;
       for (const [key, value] of Object.entries(serverData)) {
         if (key === 'session_user' || key.startsWith('state_')) continue;
         
         const localKey = `hotelpro_${key}`;
         const localValueStr = localStorage.getItem(localKey);
-        const serverValueStr = JSON.stringify(value);
+        let valueToStore = value;
+        if (SHARED_HISTORY_KEYS.has(key) && localValueStr) {
+          try {
+            const merged = mergeSharedHistory(JSON.parse(localValueStr), value);
+            valueToStore = merged.rows;
+            hasLocalHistoryToUpload = hasLocalHistoryToUpload || merged.localOnly;
+          } catch (err) {
+            console.warn(`Could not merge local ${key} history:`, err);
+          }
+        }
+        const serverValueStr = JSON.stringify(valueToStore);
         if (localValueStr !== serverValueStr) {
           localStorage.setItem(localKey, serverValueStr);
           hasKeysUpdated = true;
@@ -775,6 +800,12 @@ async function syncDatabase() {
       
       // Only move the sync cursor once the data was fetched successfully.
       lastSyncTimestamp = result.timestamp;
+
+      // A device may have bills or ledger rows cached before it connected to
+      // the shared database. Upload the union after applying the shared state.
+      if (hasLocalHistoryToUpload && window.DB && typeof window.DB.triggerBackup === 'function') {
+        window.DB.triggerBackup();
+      }
       
       if (hasKeysUpdated) {
         console.log("Database updated from server, refreshing active view...");

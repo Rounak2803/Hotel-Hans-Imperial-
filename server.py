@@ -106,6 +106,24 @@ def save_to_supabase(data_dict):
         return False
 
 
+def get_cloud_updated_epoch():
+    """Return the shared hotel's last cloud revision for cross-device polling."""
+    if not SUPABASE_ENABLED or not SUPABASE_URL or not SUPABASE_SECRET_KEY:
+        return 0.0
+    try:
+        records = supabase_request(
+            'GET',
+            f'/rest/v1/backups?select=updated_at&id=eq.{quote(HOTEL_ID, safe="")}&limit=1',
+        )
+        if records and isinstance(records, list):
+            stamp = records[0].get('updated_at')
+            if stamp:
+                return datetime.datetime.fromisoformat(stamp.replace('Z', '+00:00')).timestamp()
+    except Exception as e:
+        print(f"Error checking Supabase revision: {e}")
+    return 0.0
+
+
 def get_backup_filepath(handler=None):
     custom_path = ""
     if handler:
@@ -150,14 +168,18 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 client_last = 0.0
             
             global last_updated_time
-            has_changes = last_updated_time > client_last
+            cloud_timestamp = get_cloud_updated_epoch()
+            # The DB clock is the shared revision across server instances. A
+            # process-local clock is only a fallback when cloud sync is off.
+            shared_timestamp = cloud_timestamp if cloud_timestamp > 0 else last_updated_time
+            has_changes = shared_timestamp > client_last
             
             self.send_response(200)
             self.send_header('Content-type', 'application/json')
             self.end_headers()
             self.wfile.write(json.dumps({
                 "hasChanges": has_changes,
-                "timestamp": last_updated_time
+                "timestamp": shared_timestamp
             }).encode('utf-8'))
             
         elif self.path.startswith('/api/sync-data'):

@@ -34,7 +34,9 @@ The Supabase secret key is read by `server.py` from the project-root `.env`. It 
 - `menu_items`, `restaurant_tables`, `inventory_entries`, `accounting_entries`, `supplier_entries`, `excise_entries`, and `hotel_settings`: other operational records.
 - `backups`: original JSON snapshot for restore and existing app synchronization.
 
-All records are scoped by `hotel_id`. The server uses the secret key and calls the SQL function in one transaction. If Supabase is unavailable, local browser and JSON backups remain, and the server reports that the cloud sync failed.
+All records are scoped by `hotel_id`. The server uses the secret key and calls the SQL function in one transaction. Bill and transaction history is merged by record ID before the shared snapshot is updated, so a device with an older cached snapshot cannot erase another device's settled bills. Each connected app checks Supabase's shared update timestamp and reloads the merged snapshot when another device saves. On its first shared sync, a device also uploads any bill or transaction rows that existed only in its local browser cache.
+
+For multiple devices, every device must open the same hosted app URL, or the same computer's LAN address while on that network. A `localhost` URL points to each device itself and cannot share one server. If Supabase is unavailable, local browser and JSON backups remain, and the server reports that the cloud sync failed.
 
 ## Troubleshooting
 

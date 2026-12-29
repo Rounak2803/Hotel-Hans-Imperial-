@@ -167,6 +167,28 @@ create table if not exists public.hotel_settings (
   updated_at timestamptz not null default now()
 );
 
+-- Merge append-only histories by stable record id. The incoming copy wins for
+-- mutable records such as KOT status, while a stale device cannot erase bills.
+create or replace function public.merge_records_by_id(p_existing jsonb, p_incoming jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = public
+as $$
+  with combined as (
+    select coalesce(e.value->>'id', e.value::text) as record_key, e.value as payload, 0 as priority
+    from jsonb_array_elements(case when jsonb_typeof(coalesce(p_existing, '[]'::jsonb)) = 'array' then coalesce(p_existing, '[]'::jsonb) else '[]'::jsonb end) as e(value)
+    union all
+    select coalesce(e.value->>'id', e.value::text) as record_key, e.value as payload, 1 as priority
+    from jsonb_array_elements(case when jsonb_typeof(coalesce(p_incoming, '[]'::jsonb)) = 'array' then coalesce(p_incoming, '[]'::jsonb) else '[]'::jsonb end) as e(value)
+  ), latest as (
+    select distinct on (record_key) record_key, payload
+    from combined
+    order by record_key, priority desc
+  )
+  select coalesce(jsonb_agg(payload order by record_key), '[]'::jsonb) from latest;
+$$;
+
 -- The browser keeps a responsive local cache. Every snapshot is mirrored into
 -- queryable tables here in one PostgreSQL transaction, so bills and their lines
 -- cannot be partially written.
@@ -181,13 +203,26 @@ declare
   item jsonb;
   n integer;
   table_key text;
+  prior_snapshot jsonb;
 begin
   if coalesce(trim(p_hotel_id), '') = '' then
     raise exception 'hotel_id is required';
   end if;
 
+  -- Serialize writers for this hotel and merge history before replacing the
+  -- compatibility snapshot. This preserves bills written by other devices.
+  perform pg_advisory_xact_lock(hashtext('hotelpro:' || p_hotel_id));
+  select data into prior_snapshot from backups where id = p_hotel_id for update;
+  p_data := coalesce(p_data, '{}'::jsonb);
+  p_data := jsonb_set(p_data, '{orders}', public.merge_records_by_id(prior_snapshot->'orders', p_data->'orders'), true);
+  p_data := jsonb_set(p_data, '{kots}', public.merge_records_by_id(prior_snapshot->'kots', p_data->'kots'), true);
+  p_data := jsonb_set(p_data, '{inventory_logs}', public.merge_records_by_id(prior_snapshot->'inventory_logs', p_data->'inventory_logs'), true);
+  p_data := jsonb_set(p_data, '{accounting}', public.merge_records_by_id(prior_snapshot->'accounting', p_data->'accounting'), true);
+  p_data := jsonb_set(p_data, '{supplier_logs}', public.merge_records_by_id(prior_snapshot->'supplier_logs', p_data->'supplier_logs'), true);
+  p_data := jsonb_set(p_data, '{excise_closing}', public.merge_records_by_id(prior_snapshot->'excise_closing', p_data->'excise_closing'), true);
+
   insert into backups(id, data, updated_at)
-  values (p_hotel_id, coalesce(p_data, '{}'::jsonb), now())
+  values (p_hotel_id, p_data, now())
   on conflict (id) do update set data = excluded.data, updated_at = excluded.updated_at;
 
   for r in select value from jsonb_array_elements(coalesce(p_data->'products', '[]'::jsonb)) loop
@@ -300,6 +335,8 @@ $$;
 
 revoke all on function public.sync_hotelpro_snapshot(text, jsonb) from public, anon, authenticated;
 grant execute on function public.sync_hotelpro_snapshot(text, jsonb) to service_role;
+revoke all on function public.merge_records_by_id(jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.merge_records_by_id(jsonb, jsonb) to service_role;
 
 alter table public.backups enable row level security;
 alter table public.menu_items enable row level security;
