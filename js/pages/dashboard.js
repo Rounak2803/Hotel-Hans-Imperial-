@@ -88,22 +88,28 @@ const dashboardPage = {
                 </tr>
               </thead>
               <tbody>
-                ${orders.length === 0 ? `
-                  <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No settled bills today.</td></tr>
-                ` : orders.slice(-5).reverse().map(o => {
+                ${(() => {
+                  const sortedOrders = typeof window.sortOrders === 'function' ? window.sortOrders(orders) : orders;
+                  const recentOrders = sortedOrders.slice(-5);
+                  if (recentOrders.length === 0) {
+                    return `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No settled bills today.</td></tr>`;
+                  }
                   const tablesList = window.DB.get('tables', []);
-                  const currentTable = tablesList.find(t => t.id === parseInt(o.tableId));
-                  const tblName = currentTable ? currentTable.number : `Table ${o.tableId}`;
-                  return `
-                    <tr>
-                      <td><strong>${o.id}</strong></td>
-                      <td>${tblName}</td>
-                      <td>${o.waiter || 'None'}</td>
-                      <td style="color: var(--accent); font-weight: 700;">${window.utils.formatCurrency(o.total)}</td>
-                      <td>${o.timestamp}</td>
-                    </tr>
-                  `;
-                }).join('')}
+                  return recentOrders.map(o => {
+                    const currentTable = tablesList.find(t => String(t.id) === String(o.tableId));
+                    const tblName = currentTable ? currentTable.number : `Table ${o.tableId}`;
+                    const displayTime = o.date && o.date !== todayStr ? `${o.date} · ${o.timestamp || '--'}` : (o.timestamp || '--');
+                    return `
+                      <tr>
+                        <td><strong>${o.id}</strong></td>
+                        <td>${tblName}</td>
+                        <td>${o.waiter || 'None'}</td>
+                        <td style="color: var(--accent); font-weight: 700;">${window.utils.formatCurrency(o.total)}</td>
+                        <td>${displayTime}</td>
+                      </tr>
+                    `;
+                  }).join('');
+                })()}
               </tbody>
             </table>
           </div>

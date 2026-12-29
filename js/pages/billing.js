@@ -2243,7 +2243,8 @@ const billingPage = {
       total: grandTotal,
       paymentMode: paymentMode,
       date: window.utils.getBusinessDate(),
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      createdAtMs: Date.now()
     });
     window.DB.set('orders', orders);
 

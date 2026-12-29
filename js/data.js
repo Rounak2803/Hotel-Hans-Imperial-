@@ -236,6 +236,41 @@ const sortTables = (tables) => {
   });
 };
 
+const parseOrderTimestampSeconds = (ts) => {
+  const raw = String(ts || '').trim();
+  const match = raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if (!match) return Number.MAX_SAFE_INTEGER;
+  let hours = parseInt(match[1], 10);
+  const minutes = parseInt(match[2], 10);
+  const seconds = match[3] ? parseInt(match[3], 10) : 0;
+  const meridiem = match[4] ? match[4].toLowerCase() : '';
+  if (meridiem === 'pm' && hours < 12) hours += 12;
+  if (meridiem === 'am' && hours === 12) hours = 0;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+  return hours * 3600 + minutes * 60 + seconds;
+};
+
+const sortOrders = (orders) => {
+  if (!Array.isArray(orders)) return [];
+  return [...orders].sort((a, b) => {
+    const dateA = String(a?.date || '');
+    const dateB = String(b?.date || '');
+    if (dateA !== dateB) return dateA.localeCompare(dateB);
+
+    const timeA = parseOrderTimestampSeconds(a?.timestamp);
+    const timeB = parseOrderTimestampSeconds(b?.timestamp);
+    if (timeA !== timeB) return timeA - timeB;
+
+    const msA = Number.isFinite(Number(a?.createdAtMs)) ? Number(a.createdAtMs) : Number.MAX_SAFE_INTEGER;
+    const msB = Number.isFinite(Number(b?.createdAtMs)) ? Number(b.createdAtMs) : Number.MAX_SAFE_INTEGER;
+    if (msA !== msB) return msA - msB;
+
+    return String(a?.id || '').localeCompare(String(b?.id || ''), undefined, { numeric: true });
+  });
+};
+
 // Physical waiters list for assignment dropdown
 const PHYSICAL_WAITERS = ['Suresh', 'Ramu', 'Gopal', 'Naresh', 'Deepak'];
 
@@ -829,6 +864,7 @@ window.STATE = STATE;
 window.PHYSICAL_WAITERS = PHYSICAL_WAITERS;
 window.TABLE_SHORTCUT_KEYS = TABLE_SHORTCUT_KEYS;
 window.sortTables = sortTables;
+window.sortOrders = sortOrders;
 
 // Auto-sync diagnostics by default on startup (including demo accounts)
 try {

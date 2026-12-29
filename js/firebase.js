@@ -898,11 +898,23 @@ function startLiveListeners() {
             snapshot.forEach((d) => {
               const raw = d.data();
               const { id, data } = cfg.sanitize({ ...raw, id: d.id });
-              // Keep numeric table IDs compatible with existing billing.js / tables.js lookups
-              const localRow =
+              // Keep numeric table IDs compatible with existing billing.js / tables.js lookups,
+              // and attach createdAtMs on orders for accurate chronological sorting
+              let localRow =
                 colName === 'tables' && /^\d+$/.test(id)
                   ? { ...data, id: Number(id) }
                   : data;
+              if (colName === 'orders') {
+                const createdAtMs =
+                  typeof raw?.createdAt?.toMillis === 'function'
+                    ? raw.createdAt.toMillis()
+                    : Number.isFinite(Number(raw?.createdAt?.seconds))
+                      ? Number(raw.createdAt.seconds) * 1000
+                      : null;
+                if (Number.isFinite(createdAtMs)) {
+                  localRow = { ...localRow, createdAtMs };
+                }
+              }
               list.push(localRow);
               _remoteCache[colName].set(id, canonicalHash(data));
               if (cfg.hasCreated && raw.createdBy && raw.createdAt) {
@@ -913,10 +925,12 @@ function startLiveListeners() {
               }
             });
 
-            // Keep tables strictly in numeric order (Table 1..15, Counter) despite string doc IDs in Firestore
+            // Keep tables in numeric order and settled bills in chronological order (earliest -> latest)
             const orderedList = colName === 'tables' && typeof window.sortTables === 'function'
               ? window.sortTables(list)
-              : list;
+              : colName === 'orders' && typeof window.sortOrders === 'function'
+                ? window.sortOrders(list)
+                : list;
 
             // Only replace local seed list if Firestore has docs (or for transaction logs)
             const isSeededMaster = colName === 'products' || colName === 'tables' || colName === 'suppliers';
