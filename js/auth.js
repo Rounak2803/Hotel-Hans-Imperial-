@@ -11,7 +11,17 @@ const auth = {
       if (!window.firebaseSync || typeof window.firebaseSync.signInWithGoogle !== 'function') {
         throw new Error('Firebase is still loading. Please try again in a moment.');
       }
-      await window.firebaseSync.signInWithGoogle();
+      const res = await window.firebaseSync.signInWithGoogle();
+      auth.updatePendingApprovalUI();
+      if (res && res.allowed === false) {
+        if (window.utils && typeof window.utils.showToast === 'function') {
+          window.utils.showToast(
+            'Your access request is still pending admin approval.',
+            'warning'
+          );
+        }
+        return false;
+      }
       if (window.utils && typeof window.utils.showToast === 'function') {
         window.utils.showToast('Signed in with Google! Syncing with Firebase...', 'success');
       }
@@ -21,6 +31,47 @@ const auth = {
         window.utils.showToast(err.message || 'Google sign-in failed.', 'error');
       }
       return false;
+    }
+  },
+
+  checkApprovalStatus: async () => {
+    try {
+      if (!window.firebaseSync || typeof window.firebaseSync.checkApprovalNow !== 'function') {
+        throw new Error('Firebase is still loading.');
+      }
+      const res = await window.firebaseSync.checkApprovalNow();
+      auth.updatePendingApprovalUI();
+      if (window.utils && typeof window.utils.showToast === 'function') {
+        window.utils.showToast(
+          res.allowed
+            ? (res.message || 'Access approved!')
+            : 'Your access request is still pending admin approval.',
+          res.allowed ? 'success' : 'warning'
+        );
+      }
+    } catch (err) {
+      if (window.utils && typeof window.utils.showToast === 'function') {
+        window.utils.showToast(err.message || 'Could not check approval status.', 'error');
+      }
+    }
+  },
+
+  updatePendingApprovalUI: () => {
+    const panel = document.getElementById('pending-approval-panel');
+    if (!panel) return;
+    const status = window.firebaseSync?.getStatus ? window.firebaseSync.getStatus() : null;
+    if (status && status.state === 'pending_approval' && status.user) {
+      panel.classList.remove('hidden');
+      const txtEl = document.getElementById('pending-approval-text');
+      const emailEl = document.getElementById('pending-approval-email');
+      const uidEl = document.getElementById('pending-approval-uid');
+      if (txtEl) {
+        txtEl.textContent = 'Your access request is still pending. Once the admin approves your account and allots a role in Rights and Roles, you will automatically get access to the portal.';
+      }
+      if (emailEl) emailEl.textContent = `Account: ${status.user.email || '—'}`;
+      if (uidEl) uidEl.textContent = `UID: ${status.user.uid || '—'}`;
+    } else {
+      panel.classList.add('hidden');
     }
   },
 
@@ -141,6 +192,7 @@ const auth = {
       if (name) name.innerText = displayName;
       if (role) role.innerText = (window.STATE.currentUser.role || '').toUpperCase();
     }
+    auth.updatePendingApprovalUI();
   },
 
   // Check if role is authorized to perform action or view page
@@ -151,3 +203,8 @@ const auth = {
 };
 
 window.auth = auth;
+window.addEventListener('hotelpro:sync-status', () => {
+  if (window.auth && typeof window.auth.updatePendingApprovalUI === 'function') {
+    window.auth.updatePendingApprovalUI();
+  }
+});

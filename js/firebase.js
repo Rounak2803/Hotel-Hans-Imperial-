@@ -682,7 +682,11 @@ async function resolveUserAndMembership(user) {
     _activeRole = null;
     _hotelMemberActive = false;
     _cloudState = 'pending_approval';
-    _cloudMessage = `Signed in as ${user.email}. Ask your admin (${BOOTSTRAP_ADMIN_EMAIL}) to authorize UID ${user.uid} in Settings → Staff Cloud Access.`;
+    _cloudMessage = 'Your access request is still pending. An admin must approve your account in Rights and Roles before you can access the portal.';
+    // Keep portal strictly locked while pending approval
+    window.STATE.currentUser = null;
+    window.DB?.set('session_user', null, true);
+    if (window.auth?.checkSession) window.auth.checkSession();
     emitStatus();
     return false;
   }
@@ -1219,6 +1223,70 @@ async function removeMember(uid) {
 // =========================================================================
 // Initialization & Auth Lifecycle
 // =========================================================================
+function enterAuthorizedPortal(user, role) {
+  _activeRole = role;
+  _hotelMemberActive = true;
+  _cloudState = 'connected';
+  _cloudMessage = `Live Firebase sync active (${firebaseCfg?.projectId})`;
+
+  window.STATE.currentUser = {
+    uid: user.uid,
+    username: user.email,
+    email: user.email,
+    role,
+    name: user.displayName || user.email,
+    provider: 'firebase'
+  };
+  window.DB?.set('session_user', window.STATE.currentUser, true);
+
+  if (role === 'kitchen') window.STATE.activeTab = 'kitchen';
+  else if (role === 'cashier') window.STATE.activeTab = 'billing';
+  else if (!window.STATE.activeTab) window.STATE.activeTab = 'dashboard';
+
+  if (window.auth?.checkSession) window.auth.checkSession();
+  if (window.app?.init) window.app.init();
+
+  emitStatus();
+  startLiveListeners();
+}
+
+function watchPendingApproval(user) {
+  stopListeners();
+  if (!user || !db) return;
+  const memberRef = doc(db, 'hotels', HOTEL_ID, 'members', user.uid);
+  _unsubscribers.push(
+    onSnapshot(
+      memberRef,
+      async (snap) => {
+        if (snap.exists() && snap.data().active === true && snap.data().role) {
+          const approvedRole = snap.data().role;
+          if (window.utils?.showToast) {
+            window.utils.showToast(`Your access has been approved as ${approvedRole.toUpperCase()}! Opening portal...`, 'success');
+          }
+          enterAuthorizedPortal(user, approvedRole);
+        }
+      },
+      () => {
+        /* ignore transient rule/offline errors while waiting */
+      }
+    )
+  );
+}
+
+async function checkApprovalNow() {
+  await ensureInitialized();
+  if (!_currentUser) {
+    return { allowed: false, state: 'signed_out', message: 'Please sign in with Google first.' };
+  }
+  const allowed = await resolveUserAndMembership(_currentUser);
+  if (allowed) {
+    enterAuthorizedPortal(_currentUser, _activeRole);
+    return { allowed: true, state: 'connected', role: _activeRole, message: `Approved as ${_activeRole.toUpperCase()}!` };
+  }
+  watchPendingApproval(_currentUser);
+  return { allowed: false, state: _cloudState, message: _cloudMessage };
+}
+
 async function ensureInitialized() {
   if (_initialized) return;
   if (_initPromise) return _initPromise;
@@ -1234,6 +1302,7 @@ async function ensureInitialized() {
     db = getFirestore(app, firebaseCfg.firestoreDatabaseId);
     auth = getAuth(app);
     googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
     _initialized = true;
 
     onAuthStateChanged(auth, async (user) => {
@@ -1252,27 +1321,11 @@ async function ensureInitialized() {
 
       try {
         const allowed = await resolveUserAndMembership(user);
-        if (!allowed) return;
-
-        // Reflect authenticated Firebase user inside app shell
-        window.STATE.currentUser = {
-          uid: user.uid,
-          username: user.email,
-          email: user.email,
-          role: _activeRole,
-          name: user.displayName || user.email,
-          provider: 'firebase'
-        };
-        window.DB?.set('session_user', window.STATE.currentUser, true);
-
-        if (_activeRole === 'kitchen') window.STATE.activeTab = 'kitchen';
-        else if (_activeRole === 'cashier') window.STATE.activeTab = 'billing';
-        else if (!window.STATE.activeTab) window.STATE.activeTab = 'dashboard';
-
-        if (window.auth?.checkSession) window.auth.checkSession();
-        if (window.app?.init) window.app.init();
-
-        startLiveListeners();
+        if (!allowed) {
+          watchPendingApproval(user);
+          return;
+        }
+        enterAuthorizedPortal(user, _activeRole);
       } catch (err) {
         _cloudState = 'error';
         _cloudMessage = err.message || 'Firebase setup error.';
@@ -1290,7 +1343,26 @@ async function ensureInitialized() {
 async function signInWithGoogle() {
   await ensureInitialized();
   const result = await signInWithPopup(auth, googleProvider);
-  return result.user;
+  const user = result.user;
+  _currentUser = user;
+  const allowed = await resolveUserAndMembership(user);
+  if (!allowed) {
+    watchPendingApproval(user);
+    return {
+      user,
+      allowed: false,
+      state: 'pending_approval',
+      message: _cloudMessage
+    };
+  }
+  enterAuthorizedPortal(user, _activeRole);
+  return {
+    user,
+    allowed: true,
+    state: 'connected',
+    role: _activeRole,
+    message: `Signed in as ${user.email} (${_activeRole.toUpperCase()}).`
+  };
 }
 
 async function signOut() {
@@ -1397,6 +1469,7 @@ async function assignUserRole({ action = 'assign', uid, email, name, role, activ
 window.firebaseSync = {
   init: ensureInitialized,
   signInWithGoogle,
+  checkApprovalNow,
   signOut,
   testConnection,
   syncKey,

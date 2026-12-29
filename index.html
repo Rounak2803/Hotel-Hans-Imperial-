@@ -29,12 +29,31 @@
         <p>Management Suite</p>
       </div>
 
+      <div id="pending-approval-panel" class="hidden" style="margin-bottom: 16px; padding: 14px; background: var(--surface-hover); border: 1px solid var(--warning); border-radius: var(--radius-sm);">
+        <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--warning); margin-bottom: 6px;">
+          Access Request Pending
+        </div>
+        <p id="pending-approval-text" style="margin: 0 0 8px 0; font-size: 0.82rem; color: var(--text-primary); line-height: 1.45;">
+          Your access request is still pending admin approval.
+        </p>
+        <div id="pending-approval-email" style="font-size: 0.74rem; color: var(--text-secondary); word-break: break-all;"></div>
+        <div id="pending-approval-uid" style="font-size: 0.7rem; color: var(--text-muted); font-family: monospace; margin-top: 3px; word-break: break-all;"></div>
+        <div style="display: flex; gap: 8px; margin-top: 12px;">
+          <button type="button" class="btn btn-primary btn-sm" style="flex: 1;" onclick="window.auth && window.auth.checkApprovalStatus()">
+            Check Status
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" style="flex: 1;" onclick="window.auth && window.auth.logout()">
+            Sign Out
+          </button>
+        </div>
+      </div>
+
       <div style="margin-bottom: 16px;">
         <button type="button" class="btn btn-primary btn-full btn-lg" onclick="window.auth && window.auth.loginWithGoogle()">
           Sign in with Google (Firebase Sync)
         </button>
         <div id="firebase-login-note" style="margin-top: 6px; font-size: 0.7rem; color: var(--text-muted); text-align: center;">
-          Recommended for live multi-device sync across POS, Kitchen &amp; Manager.
+          New Google accounts require Admin approval in Rights and Roles before accessing the portal.
         </div>
       </div>
 
@@ -187,7 +206,7 @@
        ===================================================== -->
   <script src="js/data.js?v=27"></script>
   <script src="js/utils.js?v=24"></script>
-  <script src="js/auth.js?v=28"></script>
+  <script src="js/auth.js?v=31"></script>
   <script src="js/pages/dashboard.js?v=24"></script>
   <script src="js/pages/billing.js?v=24"></script>
   <script src="js/pages/tables.js?v=24"></script>
@@ -201,6 +220,6 @@
   <script src="js/pages/supplier.js?v=24"></script>
   <script src="js/pages/roles.js?v=29"></script>
   <script src="js/app.js?v=30"></script>
-  <script type="module" src="js/firebase.js?v=29"></script>
+  <script type="module" src="js/firebase.js?v=31"></script>
 </body>
 </html>
