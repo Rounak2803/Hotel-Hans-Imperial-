@@ -247,7 +247,15 @@ const db = {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(backupData)
-      }).catch(err => console.warn('Backup failed:', err));
+      }).then(async response => {
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({}));
+          throw new Error(result.message || `Storage sync failed (HTTP ${response.status})`);
+        }
+      }).catch(err => {
+        console.error('Supabase SQL sync failed:', err);
+        window.dispatchEvent(new CustomEvent('hotelpro:storage-error', { detail: err.message }));
+      });
     } catch (e) {
       console.error('Backup error:', e);
     }

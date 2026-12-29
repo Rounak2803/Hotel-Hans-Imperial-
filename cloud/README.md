@@ -1,42 +1,43 @@
-# HotelPro cloud backup storage
+# HotelPro Supabase SQL storage
 
-The billing app keeps an on-device browser copy for responsiveness and sends full application snapshots to the Supabase `backups` table through the local Python server. The Python server uses the secret key; it is never sent to the browser.
+The Python server syncs the app's local working state to Supabase. It stores each completed bill, bill line, and payment in relational SQL tables, along with active orders, menu items, tables, kitchen tickets, inventory entries, accounting entries, supplier entries, excise entries, and hotel settings. The original JSON snapshot remains as a recovery and multi-screen sync copy.
+
+The Supabase secret key is read by `server.py` from the project-root `.env`. It is never sent to the browser. Do not commit `.env`; use `.env.example` as the safe template.
 
 ## Setup
 
-1. Create or choose a Supabase project.
-2. In its SQL Editor, run [`schema.sql`](schema.sql).
-3. In the project dashboard, copy the Project URL and a Secret API key.
-4. Set these values in the project-root `.env` file:
+1. Open your Supabase project and go to **SQL Editor**.
+2. Run the complete [`schema.sql`](schema.sql). This creates the relational tables and the transactional `sync_hotelpro_snapshot` function.
+3. Confirm the project-root `.env` contains these entries (use your own URL and secret key):
 
    ```dotenv
    SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_SECRET_KEY=sb_secret_...
+   SUPABASE_SECRET_KEY=sb_secret_your_secret_key
    SUPABASE_ENABLED=1
    HOTEL_ID=main
    ```
 
-5. Check connectivity from the project root:
-
-   ```powershell
-   python cloud/check_connection.py
-   ```
-
-6. Start or restart the billing server:
+4. Restart the Python server so it reloads `.env`:
 
    ```powershell
    python server.py
    ```
 
-## Storage behavior
+5. The next application save syncs the current snapshot. Existing settled bills in the snapshot are imported into `bills`, `bill_items`, and `payments` automatically.
 
-- The browser app posts a full snapshot to `/api/backup` after changes.
-- The Python server keeps a local JSON mirror and upserts the snapshot into `backups`.
-- On sync, the server reads the newest Supabase snapshot and falls back to the local mirror if Supabase is unavailable.
-- `SUPABASE_SECRET_KEY` is server-only. Do not put it in browser code or an APK.
+## Main query tables
+
+- `bills`: one row per settled invoice, including table, waiter, subtotal, tax, total, payment method, and business date.
+- `bill_items`: normalized line items linked to the invoice.
+- `payments`: settled amount and payment method linked to the invoice.
+- `active_orders` and `kitchen_tickets`: current service and KOT state.
+- `menu_items`, `restaurant_tables`, `inventory_entries`, `accounting_entries`, `supplier_entries`, `excise_entries`, and `hotel_settings`: other operational records.
+- `backups`: original JSON snapshot for restore and existing app synchronization.
+
+All records are scoped by `hotel_id`. The server uses the secret key and calls the SQL function in one transaction. If Supabase is unavailable, local browser and JSON backups remain, and the server reports that the cloud sync failed.
 
 ## Troubleshooting
 
-- A `backups` check returning 404 means `schema.sql` has not been run in the project named by `SUPABASE_URL`.
-- A 401 usually means the secret key does not belong to that project or was copied incorrectly.
-- If the check passes but changes are not reaching Supabase, restart `server.py` so it reloads `.env`.
+- HTTP 404 from `/rest/v1/rpc/sync_hotelpro_snapshot`: run the updated `schema.sql` in the Supabase project configured in `.env`.
+- HTTP 401/403: verify the project URL and server-only secret key, then restart `server.py`.
+- A change appears locally but not in Supabase: check the server console for `Error saving to Supabase` and confirm the server was restarted after SQL setup.

@@ -23,25 +23,21 @@ def load_env():
     return values
 
 
-def check_backup_table(url, key):
+def check_table(url, key, table):
     request = urllib.request.Request(
-        url.rstrip("/") + "/rest/v1/backups?select=id&limit=1",
-        headers={
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-            "Accept": "application/json",
-        },
+        url.rstrip("/") + f"/rest/v1/{table}?select=*&limit=0",
+        headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"},
         method="GET",
     )
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
-            print(f"  OK   backups table (HTTP {response.status})")
+            print(f"  OK   {table} table (HTTP {response.status})")
             return True
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")[:300]
-        print(f"  FAIL backups table (HTTP {exc.code}) {body}")
+        print(f"  FAIL {table} table (HTTP {exc.code}) {body}")
     except Exception as exc:
-        print(f"  FAIL backups table: {exc}")
+        print(f"  FAIL {table} table: {exc}")
     return False
 
 
@@ -65,12 +61,16 @@ def main():
         print("\nSet SUPABASE_URL and SUPABASE_SECRET_KEY in .env.")
         return 1
 
-    print("\nChecking the billing storage table...")
-    if not check_backup_table(url, secret):
-        print("\nRun cloud/schema.sql in the SQL Editor for the project in SUPABASE_URL.")
+    print("\nChecking the billing SQL tables...")
+    table_results = [check_table(url, secret, table) for table in (
+        "backups", "bills", "bill_items", "payments", "active_orders", "kitchen_tickets"
+    )]
+    tables_ok = all(table_results)
+    if not tables_ok:
+        print("\nRun the updated cloud/schema.sql in the SQL Editor for the project in SUPABASE_URL.")
         return 1
 
-    print("\nSupabase billing storage is reachable.")
+    print("\nSupabase billing SQL storage is reachable.")
     return 0
 
 

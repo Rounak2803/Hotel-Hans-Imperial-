@@ -7,7 +7,7 @@ import time
 import datetime
 import threading
 import urllib.request
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 
 # Global timestamp tracker for server database changes
 last_updated_time = time.time()
@@ -81,7 +81,7 @@ def fetch_from_supabase():
     try:
         records = supabase_request(
             'GET',
-            '/rest/v1/backups?select=data&order=updated_at.desc&limit=1',
+            f'/rest/v1/backups?select=data&id=eq.{quote(HOTEL_ID, safe="")}&limit=1',
         )
         if records and isinstance(records, list) and len(records) > 0:
             return records[0].get('data')
@@ -93,16 +93,11 @@ def fetch_from_supabase():
 def save_to_supabase(data_dict):
     if not SUPABASE_ENABLED or not SUPABASE_URL or not SUPABASE_SECRET_KEY:
         return False
-    payload = {
-        "id": HOTEL_ID,
-        "data": data_dict,
-        "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-    }
     try:
         supabase_request(
             'POST',
-            '/rest/v1/backups',
-            payload,
+            '/rest/v1/rpc/sync_hotelpro_snapshot',
+            {"p_hotel_id": HOTEL_ID, "p_data": data_dict},
             prefer='resolution=merge-duplicates,return=minimal',
         )
         return True
@@ -207,14 +202,17 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     except Exception as le:
                         print(f"Local mirror write failed: {le}")
                     
-                    # Save to Supabase
-                    save_to_supabase(data)
+                    # Persist the snapshot and relational records in one SQL transaction.
+                    cloud_saved = save_to_supabase(data)
                     last_updated_time = time.time()
                 
-                self.send_response(200)
+                self.send_response(200 if cloud_saved else 503)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
-                self.wfile.write(b'{"status": "success", "message": "Backup saved successfully"}')
+                if not cloud_saved:
+                    self.wfile.write(b'{"status": "local_only", "message": "Local backup saved, but Supabase SQL sync failed or is not configured."}')
+                else:
+                    self.wfile.write(b'{"status": "success", "message": "Supabase SQL records and local backup saved."}')
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-type', 'application/json')
@@ -241,6 +239,25 @@ socketserver.ThreadingTCPServer.allow_reuse_address = True
 
 
 if __name__ == '__main__':
+    # Re-run the last snapshot through the relational SQL sync on startup. This
+    # backfills existing settled bills after schema.sql has been installed, even
+    # when the restaurant has not created a new bill yet.
+    if SUPABASE_ENABLED and SUPABASE_URL and SUPABASE_SECRET_KEY:
+        prior_snapshot = fetch_from_supabase()
+        if prior_snapshot is None:
+            local_backup = get_backup_filepath()
+            if os.path.exists(local_backup):
+                try:
+                    with open(local_backup, 'r', encoding='utf-8') as f:
+                        prior_snapshot = json.load(f)
+                except (OSError, ValueError) as e:
+                    print(f"Could not load local snapshot for SQL backfill: {e}")
+        if isinstance(prior_snapshot, dict):
+            if save_to_supabase(prior_snapshot):
+                print("Existing snapshot synchronized to relational Supabase tables.")
+            else:
+                print("Existing snapshot SQL backfill did not complete; check schema.sql and server logs.")
+
     with ThreadingHTTPServer(("", PORT), Handler) as httpd:
         print(f"Multi-threaded Server started at http://localhost:{PORT} with caching disabled (IPv6/IPv4)")
         print(f"Main system (this PC):   http://localhost:{PORT}/")
