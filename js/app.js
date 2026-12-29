@@ -481,40 +481,43 @@ const app = {
         }
       }
 
-      // Arrow keys select the previous/next live table for the manager.
-      // Use the rendered card order so navigation matches the visible list.
+      // Arrow keys select the previous/next live table in Active Tables & Orders.
+      // Use the rendered card order so navigation cycles cleanly through every occupied table.
       if (
         window.STATE.activeTab === 'billing' &&
         window.STATE.managerBillingSubTab === 'active' &&
-        window.STATE.currentUser && window.STATE.currentUser.role === 'manager' &&
         (key === 'ArrowUp' || key === 'ArrowDown') &&
         !e.ctrlKey && !e.altKey && !e.shiftKey
       ) {
         const activeEl = document.activeElement;
+        const isSearchInput = activeEl && activeEl.id === 'global-search-input';
         const isTyping = activeEl && (
           activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' ||
           activeEl.tagName === 'SELECT' || activeEl.isContentEditable
-        );
+        ) && !isSearchInput;
         const modal = document.getElementById('global-modal');
         const isModalOpen = modal && !modal.classList.contains('hidden');
         const cards = Array.from(document.querySelectorAll('#live-tables-orders-grid .mop-table-card'));
 
-        if (!isTyping && !isModalOpen && cards.length > 1) {
+        if (!isTyping && !isModalOpen && cards.length > 0) {
           const tableIds = cards
-            .map(card => parseInt(card.id.replace('mop-card-', ''), 10))
-            .filter(Number.isFinite);
-          const selectedId = parseInt(window.STATE.selectedTableId, 10);
+            .map(card => card.id.replace('mop-card-', ''))
+            .filter(Boolean);
+          const selectedId = String(window.STATE.selectedTableId || '');
           const currentIndex = tableIds.indexOf(selectedId);
-          const step = key === 'ArrowDown' ? 1 : -1;
-          const nextIndex = currentIndex < 0
-            ? (step > 0 ? 0 : tableIds.length - 1)
-            : (currentIndex + step + tableIds.length) % tableIds.length;
 
-          e.preventDefault();
-          if (window.billingPage && typeof window.billingPage.selectAndModifyTable === 'function') {
-            window.billingPage.selectAndModifyTable(tableIds[nextIndex]);
+          if (cards.length > 1 || currentIndex < 0) {
+            const step = key === 'ArrowDown' ? 1 : -1;
+            const nextIndex = currentIndex < 0
+              ? (step > 0 ? 0 : tableIds.length - 1)
+              : (currentIndex + step + tableIds.length) % tableIds.length;
+
+            e.preventDefault();
+            if (window.billingPage && typeof window.billingPage.selectAndModifyTable === 'function') {
+              window.billingPage.selectAndModifyTable(tableIds[nextIndex]);
+            }
+            return;
           }
-          return;
         }
       }
 

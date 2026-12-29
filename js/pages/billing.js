@@ -1997,18 +1997,21 @@ const billingPage = {
     }
 
     const selectedTableId = String(window.STATE.selectedTableId);
+    const tablesList = window.DB.get('tables', []);
+    const sortedTables = typeof window.sortTables === 'function' ? window.sortTables(tablesList) : tablesList;
+    const tableOrderIndex = new Map(sortedTables.map((t, idx) => [String(t.id), idx]));
 
-    // Sort so the currently selected table always appears first
+    // Keep active tables in stable floor sequence so arrow-key navigation cycles through all occupied tables
     const sortedKeys = [...activeKeys].sort((a, b) => {
-      if (a === selectedTableId) return -1;
-      if (b === selectedTableId) return 1;
-      return 0;
+      const idxA = tableOrderIndex.has(String(a)) ? tableOrderIndex.get(String(a)) : Number.MAX_SAFE_INTEGER;
+      const idxB = tableOrderIndex.has(String(b)) ? tableOrderIndex.get(String(b)) : Number.MAX_SAFE_INTEGER;
+      if (idxA !== idxB) return idxA - idxB;
+      return String(a).localeCompare(String(b), undefined, { numeric: true });
     });
 
     grid.innerHTML = sortedKeys.map(tableId => {
       const order = activeOrders[tableId];
-      const tablesList = window.DB.get('tables', []);
-      const currentTable = tablesList.find(t => t.id === parseInt(tableId));
+      const currentTable = tablesList.find(t => String(t.id) === String(tableId));
       const tblName = currentTable ? currentTable.number : `Table ${tableId}`;
 
       const foodSubtotal = order.items
@@ -2023,7 +2026,7 @@ const billingPage = {
       const sgst = foodSubtotal * 0.025;
       const total = subtotal + cgst + sgst;
 
-      const isSelected = tableId === selectedTableId;
+      const isSelected = String(tableId) === selectedTableId;
 
       return `
         <div class="mop-table-card" id="mop-card-${tableId}" style="${isSelected ? 'border: 2px solid var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb, 99,102,241),0.18); transition: box-shadow 0.2s;' : ''}">
@@ -2033,11 +2036,11 @@ const billingPage = {
               <span class="mop-table-meta">Waiter: ${order.waiter || 'None'} | Time: ${order.timestamp}</span>
             </div>
             ${isAdmin ? `
-            <button class="btn btn-sm btn-outline" onclick="billingPage.selectAndModifyTable(${tableId})" style="gap: 5px; display: inline-flex; align-items: center;">
+            <button class="btn btn-sm btn-outline" onclick="billingPage.selectAndModifyTable('${String(tableId)}')" style="gap: 5px; display: inline-flex; align-items: center;">
               View Order
             </button>
             ` : `
-            <button class="btn btn-sm btn-primary" onclick="billingPage.selectAndModifyTable(${tableId})">
+            <button class="btn btn-sm btn-primary" onclick="billingPage.selectAndModifyTable('${String(tableId)}')">
               Modify Sheet
             </button>
             `}
@@ -2066,14 +2069,21 @@ const billingPage = {
   },
 
   selectAndModifyTable: (tableId) => {
-    window.STATE.selectedTableId = tableId;
-    window.DB.set('state_selectedTableId', tableId);
-    billingPage.loadTableData();
-    // Re-render active orders list so selected table floats to top
-    billingPage.renderActiveOrders();
     const tablesList = window.DB.get('tables', []);
-    const currentTable = tablesList.find(t => t.id === tableId);
-    const tblName = currentTable ? currentTable.number : `Table ${tableId}`;
+    const currentTable = tablesList.find(t => String(t.id) === String(tableId));
+    const resolvedId = currentTable ? currentTable.id : (/^\d+$/.test(String(tableId)) ? Number(tableId) : tableId);
+
+    window.STATE.selectedTableId = resolvedId;
+    window.DB.set('state_selectedTableId', resolvedId);
+    billingPage.loadTableData();
+    billingPage.renderActiveOrders();
+
+    const selectedCard = document.getElementById(`mop-card-${resolvedId}`);
+    if (selectedCard && typeof selectedCard.scrollIntoView === 'function') {
+      selectedCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    const tblName = currentTable ? currentTable.number : `Table ${resolvedId}`;
     const isAdmin = window.STATE.currentUser && window.STATE.currentUser.role === 'admin';
     utils.showToast(
       isAdmin ? `Viewing order for ${tblName} (Read-Only)` : `Loaded ${tblName} into active Order Sheet`,
