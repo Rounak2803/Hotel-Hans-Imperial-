@@ -1,0 +1,359 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to the owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address.",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Assigned role label (never self-escalated).",
+          "enum": ["staff", "kitchen", "cashier", "manager", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Marker document granting global admin privileges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Hotel": {
+      "title": "Hotel",
+      "description": "Hotel establishment configuration and active business date.",
+      "type": "object",
+      "properties": {
+        "hotelName": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 300 },
+        "gstin": { "type": "string", "maxLength": 40 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "serviceCharge": { "type": "number" },
+        "businessDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hotelName", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "HotelMember": {
+      "title": "HotelMember",
+      "description": "Authorized staff membership and RBAC role for a hotel.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "manager", "cashier", "kitchen"]
+        },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "role", "active", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Food or bar menu item with pricing and inventory counters.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "price": { "type": "number" },
+        "emoji": { "type": "string", "maxLength": 16 },
+        "isBar": { "type": "boolean" },
+        "type": { "type": "string", "maxLength": 40 },
+        "stock": { "type": "number" },
+        "counterStock": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 40 },
+        "bottleSizeMl": { "type": "number" },
+        "pegPrice30ml": { "type": "number" },
+        "pegPrice60ml": { "type": "number" },
+        "pegPrice90ml": { "type": "number" },
+        "pegPrice180ml": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "price", "isBar", "stock", "updatedAt"]
+    },
+    "RestaurantTable": {
+      "title": "RestaurantTable",
+      "description": "Floor dining table or bar counter status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "number": { "type": "string", "maxLength": 80 },
+        "capacity": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["available", "occupied", "payment_due", "reserved"]
+        },
+        "waiter": { "type": "string", "maxLength": 80 },
+        "time": { "type": "string", "maxLength": 40 },
+        "amount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "number", "capacity", "status", "waiter", "time", "amount", "updatedAt"]
+    },
+    "ActiveOrder": {
+      "title": "ActiveOrder",
+      "description": "Unsettled live order attached to a table.",
+      "type": "object",
+      "properties": {
+        "tableId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "waiter": { "type": "string", "maxLength": 80 },
+        "comments": { "type": "string", "maxLength": 500 },
+        "startTime": { "type": "string", "maxLength": 40 },
+        "items": { "type": "array", "description": "Bounded order line items (max 150)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tableId", "items", "updatedAt"]
+    },
+    "OrderBill": {
+      "title": "OrderBill",
+      "description": "Settled invoice / bill record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tableId": { "type": "string", "maxLength": 64 },
+        "waiter": { "type": "string", "maxLength": 80 },
+        "items": { "type": "array", "description": "Bounded billed line items (max 200)." },
+        "subtotal": { "type": "number" },
+        "tax": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMode": { "type": "string", "maxLength": 40 },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "timestamp": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tableId", "items", "subtotal", "tax", "total", "paymentMode", "date", "createdBy", "createdAt", "updatedAt"]
+    },
+    "KitchenTicket": {
+      "title": "KitchenTicket",
+      "description": "Kitchen Order Ticket (KOT) synced live between POS and Kitchen Display.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tableId": { "type": "string", "maxLength": 64 },
+        "tableName": { "type": "string", "maxLength": 80 },
+        "waiter": { "type": "string", "maxLength": 80 },
+        "comments": { "type": "string", "maxLength": 500 },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "cooking", "ready", "dispatched", "cancelled"]
+        },
+        "items": { "type": "array", "description": "Bounded KOT items (max 150)." },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "timestamp": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tableId", "status", "items", "date", "createdBy", "createdAt", "updatedAt"]
+    },
+    "InventoryLog": {
+      "title": "InventoryLog",
+      "description": "Stock intake, transfer, or adjustment entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "qty": { "type": "number" },
+        "price": { "type": "number" },
+        "supplier": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "name", "qty", "type", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AccountingEntry": {
+      "title": "AccountingEntry",
+      "description": "Cashbook and ledger debit/credit entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "description": { "type": "string", "maxLength": 300 },
+        "type": { "type": "string", "enum": ["credit", "debit"] },
+        "category": { "type": "string", "maxLength": 100 },
+        "amount": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "description", "type", "category", "amount", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Vendor/distributor profile for purchasing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "contact": { "type": "string", "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "updatedAt"]
+    },
+    "SupplierLog": {
+      "title": "SupplierLog",
+      "description": "Supplier delivery or payment log entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "supplierId": { "type": "string", "maxLength": 80 },
+        "supplierName": { "type": "string", "maxLength": 160 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "qty": { "type": "number" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "supplierName", "amount", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ExciseEntry": {
+      "title": "ExciseEntry",
+      "description": "FLR bar excise register daily sale/closing log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "brandId": { "type": "string", "maxLength": 80 },
+        "brandName": { "type": "string", "maxLength": 160 },
+        "qtySold": { "type": "number" },
+        "rate": { "type": "number" },
+        "totalSale": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "brandName", "qtySold", "rate", "totalSale", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles (owner or admin read only)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Global admin marker documents."
+    },
+    "/hotels/{hotelId}": {
+      "schema": { "$ref": "#/entities/Hotel" },
+      "description": "Hotel profile settings and active business date."
+    },
+    "/hotels/{hotelId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/HotelMember" },
+      "description": "Authorized staff members and roles per hotel."
+    },
+    "/hotels/{hotelId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Food & bar menu items and stock counters."
+    },
+    "/hotels/{hotelId}/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/RestaurantTable" },
+      "description": "Floor dining tables and live occupancy status."
+    },
+    "/hotels/{hotelId}/active_orders/{tableId}": {
+      "schema": { "$ref": "#/entities/ActiveOrder" },
+      "description": "Active unsettled table orders."
+    },
+    "/hotels/{hotelId}/orders/{invoiceId}": {
+      "schema": { "$ref": "#/entities/OrderBill" },
+      "description": "Settled bills and invoices."
+    },
+    "/hotels/{hotelId}/kots/{kotId}": {
+      "schema": { "$ref": "#/entities/KitchenTicket" },
+      "description": "Kitchen order tickets (KOT) synced in real time."
+    },
+    "/hotels/{hotelId}/inventory_logs/{entryId}": {
+      "schema": { "$ref": "#/entities/InventoryLog" },
+      "description": "Inventory stock intake and adjustment entries."
+    },
+    "/hotels/{hotelId}/accounting/{entryId}": {
+      "schema": { "$ref": "#/entities/AccountingEntry" },
+      "description": "Cashbook and accounting ledger entries."
+    },
+    "/hotels/{hotelId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Vendor and distributor directory."
+    },
+    "/hotels/{hotelId}/supplier_logs/{entryId}": {
+      "schema": { "$ref": "#/entities/SupplierLog" },
+      "description": "Supplier delivery and payment ledger."
+    },
+    "/hotels/{hotelId}/excise_closing/{entryId}": {
+      "schema": { "$ref": "#/entities/ExciseEntry" },
+      "description": "Bar FLR excise register entries."
+    }
+  }
+}

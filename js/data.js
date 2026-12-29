@@ -209,6 +209,27 @@ const DEFAULT_TABLES = [
 // Physical waiters list for assignment dropdown
 const PHYSICAL_WAITERS = ['Suresh', 'Ramu', 'Gopal', 'Naresh', 'Deepak'];
 
+// Keys that belong to one browser tab only and must not sync to Firestore
+const SYNC_EXCLUDED_KEYS = new Set([
+  'session_user',
+  'api_token',
+  'theme',
+  'seeded',
+  'seeded_v3',
+  'seeded_v4',
+  'seeded_v5',
+  'seeded_v6'
+]);
+
+const _dirtyKeys = new Set();
+let _syncTimer = null;
+let _syncInFlight = false;
+let _lastSyncStatus = {
+  backend: 'firebase',
+  state: 'idle',
+  message: ''
+};
+
 // Helper to load/save database keys
 const db = {
   get: (key, defaultVal) => {
@@ -223,43 +244,82 @@ const db = {
   set: (key, val, skipBackup = false) => {
     try {
       localStorage.setItem(`hotelpro_${key}`, JSON.stringify(val));
-      if (!skipBackup) {
-        db.triggerBackup();
+      if (!skipBackup && !SYNC_EXCLUDED_KEYS.has(key) && !key.startsWith('state_') && !key.startsWith('draft_items_')) {
+        db.queueFirebaseSync(key);
       }
     } catch (e) {
       console.error('LocalStorage Write Error:', e);
     }
   },
-  triggerBackup: () => {
+  isSyncBusy: () => Boolean(_syncTimer || _syncInFlight || _dirtyKeys.size > 0),
+  getLastSyncStatus: () => (
+    window.firebaseSync && typeof window.firebaseSync.getStatus === 'function'
+      ? window.firebaseSync.getStatus()
+      : { ..._lastSyncStatus }
+  ),
+  collectSnapshot: () => {
+    const backupData = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith('hotelpro_')) continue;
+      const cleanKey = key.replace('hotelpro_', '');
+      if (SYNC_EXCLUDED_KEYS.has(cleanKey) || cleanKey.startsWith('state_') || cleanKey.startsWith('draft_items_')) continue;
+      try {
+        backupData[cleanKey] = JSON.parse(localStorage.getItem(key));
+      } catch (err) {
+        console.warn('Skipping unreadable key during snapshot:', cleanKey, err);
+      }
+    }
+    return backupData;
+  },
+  queueFirebaseSync: (key) => {
+    _dirtyKeys.add(key);
+    if (_syncTimer) clearTimeout(_syncTimer);
+    // Coalesce rapid multi-key operations (e.g., bill settlement) into one clean sync wave
+    _syncTimer = setTimeout(() => {
+      _syncTimer = null;
+      db.flushFirebaseSync();
+    }, 300);
+  },
+  flushFirebaseSync: async () => {
+    if (_syncInFlight) return;
+    if (!window.firebaseSync || typeof window.firebaseSync.isCloudActive !== 'function' || !window.firebaseSync.isCloudActive()) {
+      _dirtyKeys.clear();
+      return;
+    }
+    if (_dirtyKeys.size === 0) return;
+
+    _syncInFlight = true;
+    const keysToPush = Array.from(_dirtyKeys);
+    _dirtyKeys.clear();
+
     try {
-      const backupData = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('hotelpro_')) {
-          const cleanKey = key.replace('hotelpro_', '');
-          backupData[cleanKey] = JSON.parse(localStorage.getItem(key));
+      for (const k of keysToPush) {
+        const val = db.get(k, null);
+        if (val !== null && val !== undefined) {
+          await window.firebaseSync.syncKey(k, val);
         }
       }
-      const backupPath = db.get('hotel_settings', {}).backupPath || '';
-      const apiToken = localStorage.getItem('hotelpro_api_token') || '';
-      fetch(`/api/backup?path=${encodeURIComponent(backupPath)}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(apiToken ? { 'Authorization': `Bearer ${apiToken}` } : {})
-        },
-        body: JSON.stringify(backupData)
-      }).then(async response => {
-        if (!response.ok) {
-          const result = await response.json().catch(() => ({}));
-          throw new Error(result.message || `Storage sync failed (HTTP ${response.status})`);
-        }
-      }).catch(err => {
-        console.error('Supabase SQL sync failed:', err);
-        window.dispatchEvent(new CustomEvent('hotelpro:storage-error', { detail: err.message }));
-      });
-    } catch (e) {
-      console.error('Backup error:', e);
+      _lastSyncStatus = window.firebaseSync.getStatus();
+    } catch (err) {
+      console.error('Firebase sync failed:', err);
+      _lastSyncStatus = { backend: 'firebase', state: 'error', message: err.message || 'Firebase sync error.' };
+      window.dispatchEvent(new CustomEvent('hotelpro:storage-error', { detail: err.message }));
+    } finally {
+      _syncInFlight = false;
+      if (_dirtyKeys.size > 0) {
+        db.flushFirebaseSync();
+      }
+    }
+  },
+  triggerBackup: (immediate = false) => {
+    if (window.firebaseSync && typeof window.firebaseSync.isCloudActive === 'function' && window.firebaseSync.isCloudActive()) {
+      if (immediate) {
+        return window.firebaseSync.syncAllNow();
+      }
+      const keys = ['hotel_settings', 'business_date', 'products', 'tables', 'active_orders', 'orders', 'kots', 'inventory_logs', 'accounting', 'suppliers', 'supplier_logs', 'excise_closing'];
+      keys.forEach((k) => _dirtyKeys.add(k));
+      return db.flushFirebaseSync();
     }
   }
 };

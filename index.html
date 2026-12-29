@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hotel Hans Imperial & Bar — Management Suite</title>
+  <meta name="description" content="Hospitality POS, billing, table management, KOT kitchen tracker, inventory, excise register, accounting, and reporting suite.">
+  <meta property="og:title" content="Hotel Hans Imperial & Bar — Management Suite">
+  <meta property="og:description" content="Hospitality POS, billing, table management, KOT kitchen tracker, inventory, excise register, accounting, and reporting suite.">
 
   <!-- Application stylesheet -->
   <link rel="stylesheet" href="css/main.css?v=22">
@@ -26,6 +29,21 @@
         <p>Management Suite</p>
       </div>
 
+      <div style="margin-bottom: 16px;">
+        <button type="button" class="btn btn-primary btn-full btn-lg" onclick="window.auth && window.auth.loginWithGoogle()">
+          Sign in with Google (Firebase Sync)
+        </button>
+        <div id="firebase-login-note" style="margin-top: 6px; font-size: 0.7rem; color: var(--text-muted); text-align: center;">
+          Recommended for live multi-device sync across POS, Kitchen &amp; Manager.
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--text-muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em;">
+        <span style="flex: 1; height: 1px; background: var(--border);"></span>
+        <span>or local demo</span>
+        <span style="flex: 1; height: 1px; background: var(--border);"></span>
+      </div>
+
       <form id="login-form">
         <div class="form-group">
           <label for="login-username">Username</label>
@@ -35,7 +53,7 @@
           <label for="login-password">Password</label>
           <input type="password" id="login-password" required placeholder="Enter password" autocomplete="current-password">
         </div>
-        <button type="submit" class="btn btn-primary btn-full btn-lg">Sign In</button>
+        <button type="submit" class="btn btn-outline btn-full btn-lg">Sign In Locally</button>
       </form>
 
       <div style="margin-top: 22px; padding: 14px; background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius-sm);">
@@ -167,20 +185,21 @@
   <!-- =====================================================
        5. CORE SCRIPT MODULE IMPORTS (cache-busted)
        ===================================================== -->
-  <script src="js/data.js?v=22"></script>
-  <script src="js/utils.js?v=22"></script>
-  <script src="js/auth.js?v=22"></script>
-  <script src="js/pages/dashboard.js?v=22"></script>
-  <script src="js/pages/billing.js?v=22"></script>
-  <script src="js/pages/tables.js?v=22"></script>
-  <script src="js/pages/kitchen.js?v=22"></script>
-  <script src="js/pages/inventory.js?v=22"></script>
-  <script src="js/pages/itemmaster.js?v=22"></script>
-  <script src="js/pages/accounting.js?v=22"></script>
-  <script src="js/pages/excise.js?v=22"></script>
-  <script src="js/pages/reports.js?v=22"></script>
-  <script src="js/pages/settings.js?v=22"></script>
-  <script src="js/pages/supplier.js?v=22"></script>
-  <script src="js/app.js?v=22"></script>
+  <script src="js/data.js?v=24"></script>
+  <script src="js/utils.js?v=24"></script>
+  <script src="js/auth.js?v=24"></script>
+  <script src="js/pages/dashboard.js?v=24"></script>
+  <script src="js/pages/billing.js?v=24"></script>
+  <script src="js/pages/tables.js?v=24"></script>
+  <script src="js/pages/kitchen.js?v=24"></script>
+  <script src="js/pages/inventory.js?v=24"></script>
+  <script src="js/pages/itemmaster.js?v=24"></script>
+  <script src="js/pages/accounting.js?v=24"></script>
+  <script src="js/pages/excise.js?v=24"></script>
+  <script src="js/pages/reports.js?v=24"></script>
+  <script src="js/pages/settings.js?v=24"></script>
+  <script src="js/pages/supplier.js?v=24"></script>
+  <script src="js/app.js?v=24"></script>
+  <script type="module" src="js/firebase.js?v=24"></script>
 </body>
 </html>

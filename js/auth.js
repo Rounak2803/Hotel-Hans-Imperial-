@@ -3,7 +3,28 @@
  */
 
 const auth = {
-  // Check if credentials are valid and log user in
+  getToken: () => '',
+
+  // Cloud Sign-In via Firebase Google Authentication
+  loginWithGoogle: async () => {
+    try {
+      if (!window.firebaseSync || typeof window.firebaseSync.signInWithGoogle !== 'function') {
+        throw new Error('Firebase is still loading. Please try again in a moment.');
+      }
+      await window.firebaseSync.signInWithGoogle();
+      if (window.utils && typeof window.utils.showToast === 'function') {
+        window.utils.showToast('Signed in with Google! Syncing with Firebase...', 'success');
+      }
+      return true;
+    } catch (err) {
+      if (window.utils && typeof window.utils.showToast === 'function') {
+        window.utils.showToast(err.message || 'Google sign-in failed.', 'error');
+      }
+      return false;
+    }
+  },
+
+  // Offline/local demo login fallback
   login: async (username, password) => {
     const cleanUsername = (username || '').trim();
     const cleanPassword = (password || '').trim();
@@ -26,69 +47,34 @@ const auth = {
       window.DB.set('users', users, true);
     }
 
-    const user = users.find(u => 
+    const localUser = users.find(u =>
       u && u.username && u.password &&
-      u.username.trim().toLowerCase() === cleanUsername.toLowerCase() && 
+      u.username.trim().toLowerCase() === cleanUsername.toLowerCase() &&
       u.password.trim() === cleanPassword
     );
 
-    if (user) {
-      // Vercel requires a signed server session before protected data sync.
-      // Local Python development can continue when this route is not present.
-      let apiToken = '';
-      try {
-        const response = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: cleanUsername, password: cleanPassword })
-        });
-        if (response.ok) {
-          const result = await response.json();
-          apiToken = result.token || '';
-          if (!apiToken) throw new Error('Login response did not include a session token.');
-        } else if (response.status !== 404) {
-          const result = await response.json().catch(() => ({}));
-          throw new Error(result.message || 'Server authentication failed.');
-        }
-      } catch (err) {
-        if (window.location.hostname.endsWith('.vercel.app')) {
-          if (window.utils && typeof window.utils.showToast === 'function') {
-            window.utils.showToast(err.message || 'Could not connect to secure login.', 'error');
-          }
-          return false;
-        }
-      }
-      if (window.location.hostname.endsWith('.vercel.app') && !apiToken) {
-        if (window.utils && typeof window.utils.showToast === 'function') {
-          window.utils.showToast('Secure login API is not available. Please redeploy the Vercel project.', 'error');
-        }
-        return false;
+    if (localUser) {
+      try { localStorage.removeItem('hotelpro_api_token'); } catch (e) { /* ignore */ }
+      window.STATE.currentUser = {
+        username: localUser.username,
+        role: localUser.role,
+        name: localUser.name || localUser.username,
+        provider: 'local'
+      };
+      window.DB.set('session_user', window.STATE.currentUser, true);
+
+      if (window.utils && typeof window.utils.showToast === 'function') {
+        window.utils.showToast(`Signed in locally as ${window.STATE.currentUser.name}. Use Google Sign-In for Firebase cloud sync.`, 'info');
       }
 
-      if (apiToken) localStorage.setItem('hotelpro_api_token', apiToken);
-      window.STATE.currentUser = {
-        username: user.username,
-        role: user.role,
-        name: user.name || user.username
-      };
-      
-      // Persist session
-      window.DB.set('session_user', window.STATE.currentUser);
-      
-      if (window.utils && typeof window.utils.showToast === 'function') {
-        window.utils.showToast(`Welcome back, ${user.name || user.username}!`, 'success');
-      }
-      
-      // Default views based on roles
-      if (user.role === 'kitchen') {
+      if (localUser.role === 'kitchen') {
         window.STATE.activeTab = 'kitchen';
-      } else if (user.role === 'cashier') {
+      } else if (localUser.role === 'cashier') {
         window.STATE.activeTab = 'billing';
       } else {
         window.STATE.activeTab = 'dashboard';
       }
-      
-      // Rebootstrap UI
+
       auth.checkSession();
       if (window.app && typeof window.app.init === 'function') {
         window.app.init();
@@ -103,15 +89,17 @@ const auth = {
   },
 
   // Log user out
-  logout: () => {
-    localStorage.removeItem('hotelpro_api_token');
+  logout: async () => {
+    try { localStorage.removeItem('hotelpro_api_token'); } catch (e) { /* ignore */ }
+    if (window.firebaseSync && typeof window.firebaseSync.signOut === 'function') {
+      try { await window.firebaseSync.signOut(); } catch (e) { /* ignore */ }
+    }
     window.STATE.currentUser = null;
-    window.DB.set('session_user', null);
-    
-    // Reset state variables
+    window.DB.set('session_user', null, true);
+
     window.STATE.selectedTableId = null;
     window.STATE.activeOrderItems = [];
-    
+
     if (window.utils && typeof window.utils.showToast === 'function') {
       window.utils.showToast('Logged out successfully', 'info');
     }

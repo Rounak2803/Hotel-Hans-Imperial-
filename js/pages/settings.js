@@ -58,10 +58,48 @@ const settingsPage = {
             <div class="card-header">
               <h3 class="card-title">System Diagnostics</h3>
             </div>
-            <div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
-              <p><strong>Database Status:</strong> Connected (Local Storage Mode)</p>
-              <p><strong>Storage Utilized:</strong> ~${(JSON.stringify(localStorage).length / 1024).toFixed(2)} KB</p>
-              <p><strong>Version:</strong> HotelPro Enterprise Suite v2.4.1</p>
+            <div id="cloud-diagnostics-panel" style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+              <p><strong>Firebase Sync Status:</strong> <span id="diag-cloud-status">Checking...</span></p>
+              <p><strong>Account:</strong> <span id="diag-cloud-user">Not signed in</span></p>
+              <p><strong>Project ID:</strong> <span id="diag-project-id">—</span></p>
+              <p><strong>Last Synced:</strong> <span id="diag-last-sync">—</span></p>
+              <p id="diag-cloud-message" style="font-size: 0.78rem; color: var(--text-muted); margin: 0;"></p>
+              <p><strong>Local Cache Used:</strong> ~${(JSON.stringify(localStorage).length / 1024).toFixed(2)} KB</p>
+              <p><strong>Version:</strong> HotelPro Enterprise Suite v3.0 (Firebase)</p>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-primary" id="btn-google-signin-settings" style="flex: 1; font-weight: 600;">
+                Sign in with Google
+              </button>
+              <button type="button" class="btn btn-outline" id="btn-test-firebase" style="flex: 1; font-weight: 600;">
+                Test Connection
+              </button>
+              <button type="button" class="btn btn-outline" id="btn-sync-now" style="flex: 1; font-weight: 600;">
+                Sync to Firebase
+              </button>
+            </div>
+
+            <div id="staff-access-section" style="display: none; margin-top: 8px; padding-top: 12px; border-top: 1px dashed var(--border);">
+              <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px;">Staff Cloud Access (Firebase)</div>
+              <p style="font-size: 0.76rem; color: var(--text-muted); margin: 0 0 8px 0;">
+                Authorize staff Google accounts using their Firebase UID to collaborate in real time.
+              </p>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <input type="text" id="member-uid-input" placeholder="Firebase User UID">
+                <input type="email" id="member-email-input" placeholder="Staff Email">
+                <input type="text" id="member-name-input" placeholder="Staff Name">
+                <select id="member-role-input">
+                  <option value="manager">Manager</option>
+                  <option value="cashier">Cashier</option>
+                  <option value="kitchen">Kitchen</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-outline btn-full" id="btn-add-member" style="font-weight: 600; margin-bottom: 8px;">
+                Authorize Staff Member
+              </button>
+              <div id="staff-members-list" style="display: flex; flex-direction: column; gap: 6px; font-size: 0.78rem;"></div>
             </div>
             
             <hr style="border: 0; border-top: 1px dashed var(--border); margin: 10px 0;">
@@ -122,6 +160,174 @@ const settingsPage = {
     `;
 
     container.innerHTML = html;
+
+    // Live Firebase Cloud Sync Diagnostics (textContent only — never raw HTML)
+    const renderMembersList = async () => {
+      const listEl = document.getElementById('staff-members-list');
+      if (!listEl || !window.firebaseSync) return;
+      listEl.innerHTML = '';
+      try {
+        const members = await window.firebaseSync.listMembers();
+        if (!members.length) {
+          const empty = document.createElement('div');
+          empty.style.color = 'var(--text-muted)';
+          empty.textContent = 'No additional staff members authorized yet.';
+          listEl.appendChild(empty);
+          return;
+        }
+        members.forEach((m) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);';
+          const info = document.createElement('span');
+          info.textContent = `${m.name || m.email} (${m.role}) — ${m.email}`;
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'btn btn-outline btn-sm';
+          rmBtn.textContent = 'Remove';
+          rmBtn.addEventListener('click', async () => {
+            try {
+              await window.firebaseSync.removeMember(m.uid || m.id);
+              utils.showToast('Staff access removed.', 'info');
+              renderMembersList();
+            } catch (err) {
+              utils.showToast(err.message || 'Could not remove member.', 'error');
+            }
+          });
+          row.appendChild(info);
+          row.appendChild(rmBtn);
+          listEl.appendChild(row);
+        });
+      } catch {
+        /* ignore if unauthorized */
+      }
+    };
+
+    const refreshCloudDiagnostics = () => {
+      const statusEl = document.getElementById('diag-cloud-status');
+      const userEl = document.getElementById('diag-cloud-user');
+      const projEl = document.getElementById('diag-project-id');
+      const lastEl = document.getElementById('diag-last-sync');
+      const msgEl = document.getElementById('diag-cloud-message');
+      const signInBtn = document.getElementById('btn-google-signin-settings');
+      const staffSection = document.getElementById('staff-access-section');
+      if (!statusEl) return;
+
+      const status = window.firebaseSync ? window.firebaseSync.getStatus() : null;
+      if (!status) {
+        statusEl.textContent = 'Loading Firebase SDK...';
+        return;
+      }
+
+      if (status.state === 'connected') {
+        statusEl.textContent = 'Connected (Live Firestore Sync)';
+      } else if (status.state === 'pending_approval') {
+        statusEl.textContent = 'Awaiting Staff Approval';
+      } else if (status.state === 'signed_out') {
+        statusEl.textContent = 'Local Mode (Not signed in to Google)';
+      } else if (status.state === 'error') {
+        statusEl.textContent = 'Sync Error';
+      } else {
+        statusEl.textContent = status.state || 'Initializing...';
+      }
+
+      if (userEl) {
+        userEl.textContent = status.user
+          ? `${status.user.email} (${status.user.role || 'unassigned'})`
+          : 'Not signed in';
+      }
+      if (projEl) projEl.textContent = status.projectId || '—';
+      if (lastEl) lastEl.textContent = status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleTimeString() : '—';
+      if (msgEl) msgEl.textContent = status.message || '';
+
+      if (signInBtn) {
+        signInBtn.style.display = status.user ? 'none' : 'inline-flex';
+      }
+      if (staffSection) {
+        const isCloudAdmin = Boolean(status.user && status.user.role === 'admin' && status.connected);
+        staffSection.style.display = isCloudAdmin ? 'block' : 'none';
+        if (isCloudAdmin) renderMembersList();
+      }
+    };
+
+    refreshCloudDiagnostics();
+    if (window._settingsSyncHandler) {
+      window.removeEventListener('hotelpro:sync-status', window._settingsSyncHandler);
+    }
+    window._settingsSyncHandler = refreshCloudDiagnostics;
+    window.addEventListener('hotelpro:sync-status', refreshCloudDiagnostics);
+
+    const googleBtn = document.getElementById('btn-google-signin-settings');
+    if (googleBtn) {
+      googleBtn.addEventListener('click', () => {
+        if (window.auth && typeof window.auth.loginWithGoogle === 'function') {
+          window.auth.loginWithGoogle();
+        }
+      });
+    }
+
+    const testCloudBtn = document.getElementById('btn-test-firebase');
+    if (testCloudBtn) {
+      testCloudBtn.addEventListener('click', async () => {
+        testCloudBtn.disabled = true;
+        const originalText = testCloudBtn.textContent;
+        testCloudBtn.textContent = 'Testing...';
+        try {
+          if (!window.firebaseSync) throw new Error('Firebase is still loading.');
+          const result = await window.firebaseSync.testConnection();
+          utils.showToast(result.message || 'Check complete.', result.ok ? 'success' : 'warning');
+          refreshCloudDiagnostics();
+        } catch (err) {
+          utils.showToast(err.message || 'Connection test failed.', 'error');
+        } finally {
+          testCloudBtn.disabled = false;
+          testCloudBtn.textContent = originalText;
+        }
+      });
+    }
+
+    const syncNowBtn = document.getElementById('btn-sync-now');
+    if (syncNowBtn) {
+      syncNowBtn.addEventListener('click', async () => {
+        syncNowBtn.disabled = true;
+        const originalText = syncNowBtn.textContent;
+        syncNowBtn.textContent = 'Syncing...';
+        try {
+          if (!window.firebaseSync) throw new Error('Firebase is still loading.');
+          await window.firebaseSync.syncAllNow();
+          utils.showToast('All hotel records synced to Firebase Firestore!', 'success');
+          refreshCloudDiagnostics();
+        } catch (err) {
+          utils.showToast(err.message || 'Firebase sync failed.', 'warning');
+        } finally {
+          syncNowBtn.disabled = false;
+          syncNowBtn.textContent = originalText;
+        }
+      });
+    }
+
+    const addMemberBtn = document.getElementById('btn-add-member');
+    if (addMemberBtn) {
+      addMemberBtn.addEventListener('click', async () => {
+        const uid = (document.getElementById('member-uid-input')?.value || '').trim();
+        const email = (document.getElementById('member-email-input')?.value || '').trim();
+        const name = (document.getElementById('member-name-input')?.value || '').trim();
+        const role = document.getElementById('member-role-input')?.value || 'cashier';
+        if (!uid || !email) {
+          utils.showToast('Please enter both Firebase User UID and email.', 'warning');
+          return;
+        }
+        try {
+          await window.firebaseSync.addOrUpdateMember(uid, email, name || email, role);
+          utils.showToast(`Authorized ${email} as ${role}!`, 'success');
+          document.getElementById('member-uid-input').value = '';
+          document.getElementById('member-email-input').value = '';
+          document.getElementById('member-name-input').value = '';
+          renderMembersList();
+        } catch (err) {
+          utils.showToast(err.message || 'Could not authorize staff member.', 'error');
+        }
+      });
+    }
 
     // Save settings handler
     const form = document.getElementById('settings-profile-form');
@@ -274,7 +480,7 @@ const settingsPage = {
 
                 // Trigger a backup call to the backend server to make sure server.py matches the restored state
                 if (window.DB && typeof window.DB.triggerBackup === 'function') {
-                  window.DB.triggerBackup();
+                  window.DB.triggerBackup(true);
                 }
 
                 console.log('Restoration complete. Scheduling page reload in 1s.');

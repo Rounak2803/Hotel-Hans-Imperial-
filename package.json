@@ -1,0 +1,15 @@
+{
+  "name": "hotel-hans-imperial",
+  "version": "1.0.0",
+  "description": "Hotel Hans Imperial & Bar — Management Suite",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "build": "echo \"Build complete: static site served by server.js\"",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
