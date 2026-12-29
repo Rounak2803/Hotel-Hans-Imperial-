@@ -7,6 +7,7 @@ import {
   buildAuditLogWrite,
   buildDeleteWrite,
   buildSetWrite,
+  buildUpdateWrite,
   commitWrites,
   getQueryParams,
   handleApiError,
@@ -157,8 +158,26 @@ export default async function handler(req, res) {
         );
       }
 
+      const targetTableId = String(body.clearActiveTableId || bill.data.tableId || '').trim();
       if (body.clearActiveTableId && isValidId(String(body.clearActiveTableId))) {
         writes.push(buildDeleteWrite(`hotels/${hotelId}/active_orders/${String(body.clearActiveTableId)}`));
+      }
+
+      if (body.closeOpenKots !== false && targetTableId) {
+        try {
+          const allKots = await listDocuments(`hotels/${hotelId}/kots`, user.idToken, { maxDocs: 1000 });
+          for (const kot of allKots) {
+            const kotId = String(kot?.id || kot?._docId || '').trim();
+            if (!kotId || !isValidId(kotId)) continue;
+            const sameTable = String(kot?.tableId || '').trim() === targetTableId;
+            const isOpen = kot?.status === 'pending' || kot?.status === 'cooking' || kot?.status === 'ready';
+            if (sameTable && isOpen) {
+              writes.push(buildUpdateWrite(`hotels/${hotelId}/kots/${kotId}`, { status: 'dispatched' }, ['updatedAt']));
+            }
+          }
+        } catch (kotErr) {
+          console.warn('[api/bills] Could not check open KOTs to close:', kotErr?.message || kotErr);
+        }
       }
 
       const audit = buildAuditLogWrite({

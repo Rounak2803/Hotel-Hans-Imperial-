@@ -27,7 +27,7 @@ const kitchenPage = {
       window.STATE.kitchenHistoryDate = window.utils.getBusinessDate();
     }
 
-    const activeKots = kots.filter(k => k.status === 'pending' || k.status === 'cooking');
+    const activeKots = kots.filter(k => k.status === 'pending' || k.status === 'cooking' || k.status === 'ready');
     const todayStr = window.utils.getBusinessDate();
     const cancelledKots = kots.filter(k => k.status === 'cancelled' && k.date === todayStr);
 
@@ -94,7 +94,7 @@ const kitchenPage = {
 
     return kotsList.map(k => {
       let statusBadge = 'badge-warning';
-      if (k.status === 'cooking') statusBadge = 'badge-primary';
+      if (k.status === 'cooking' || k.status === 'ready') statusBadge = 'badge-primary';
       if (k.status === 'cancelled') statusBadge = 'badge-danger';
       
       const cancelledStyle = k.status === 'cancelled' ? 'border: 1px solid rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.03);' : '';
@@ -128,7 +128,7 @@ const kitchenPage = {
           ` : ''}
 
           <div class="kot-actions" style="display: flex; flex-direction: column; gap: 6px;">
-            ${(k.status === 'pending' || k.status === 'cooking') ? `
+            ${(k.status === 'pending' || k.status === 'cooking' || k.status === 'ready') ? `
               <button class="btn btn-sm btn-success btn-full" style="font-weight: 600;" onclick="kitchenPage.updateStatus('${k.id}', 'dispatched')">
                 Done / Serve
               </button>

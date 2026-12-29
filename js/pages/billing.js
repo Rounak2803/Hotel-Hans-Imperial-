@@ -1174,8 +1174,8 @@ const billingPage = {
     const oldItems = oldOrder ? oldOrder.items : [];
 
     const kots = window.DB.get('kots', []);
-    // Find active cooking/pending KOTs for this table in kitchen queue
-    const activeTableKots = kots.filter(k => k.tableId === tableId && (k.status === 'pending' || k.status === 'cooking'));
+    // Find active cooking/pending KOTs for this table in kitchen queue (handle numeric or string tableId)
+    const activeTableKots = kots.filter(k => String(k.tableId) === String(tableId) && (k.status === 'pending' || k.status === 'cooking'));
 
     const allItemsToAdd = [];
     const allItemsToReduce = [];
@@ -1872,9 +1872,9 @@ const billingPage = {
 
           const kots = window.DB.get('kots', []);
 
-          // Mark any existing active KOTs for this table as cancelled
+          // Mark any existing open KOTs for this table as cancelled
           kots.forEach(k => {
-            if (k.tableId === tableId && (k.status === 'pending' || k.status === 'cooking')) {
+            if (String(k.tableId) === String(tableId) && (k.status === 'pending' || k.status === 'cooking' || k.status === 'ready')) {
               k.status = 'cancelled';
             }
           });
@@ -2271,19 +2271,27 @@ const billingPage = {
     // Clear draft
     billingPage.clearDraft(tableId);
 
-    // Clear/complete active KOTs for this table in kitchen
-    const kotsList = window.DB.get('kots', []);
-    kotsList.forEach(k => {
-      if (k.tableId === tableId && (k.status === 'pending' || k.status === 'cooking')) {
-        k.status = 'dispatched';
-      }
-    });
-    window.DB.set('kots', kotsList);
-
-    // Mark Table as Available in DB immediately
+    // Clear/close all open KOTs for this table in kitchen when order is marked paid
     const tables = window.DB.get('tables', []);
     const tblIdx = tables.findIndex(t => parseInt(t.id) === parseInt(tableId));
     const tblNum = tblIdx !== -1 ? tables[tblIdx].number : tableId;
+
+    const kotsList = window.DB.get('kots', []);
+    let closedKotCount = 0;
+    kotsList.forEach(k => {
+      const sameTable =
+        String(k.tableId) === String(tableId) ||
+        (!k.tableId && tblNum && String(k.tableName || '').trim().toLowerCase() === String(tblNum).trim().toLowerCase());
+      if (sameTable && (k.status === 'pending' || k.status === 'cooking' || k.status === 'ready')) {
+        k.status = 'dispatched';
+        closedKotCount += 1;
+      }
+    });
+    if (closedKotCount > 0) {
+      window.DB.set('kots', kotsList);
+    }
+
+    // Mark Table as Available in DB immediately
     if (tblIdx !== -1) {
       tables[tblIdx].status = 'available';
       tables[tblIdx].waiter = '';
@@ -2296,8 +2304,17 @@ const billingPage = {
     window.STATE.paymentTabState = null;
     window.STATE.managerBillingSubTab = 'active';
     window.DB.set('state_managerBillingSubTab', 'active');
-    
-    utils.showToast(`Table ${tblNum} settled successfully via ${paymentMode}!`, 'success');
+
+    if (window.app && typeof window.app.renderSidebar === 'function') {
+      window.app.renderSidebar();
+    }
+
+    utils.showToast(
+      closedKotCount > 0
+        ? `Table ${tblNum} marked paid (${paymentMode}) & ${closedKotCount} kitchen KOT(s) closed!`
+        : `Table ${tblNum} settled successfully via ${paymentMode}!`,
+      'success'
+    );
     billingPage.render(document.getElementById('main-content-area'));
   },
 

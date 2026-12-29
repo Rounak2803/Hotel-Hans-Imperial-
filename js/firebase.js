@@ -1119,6 +1119,13 @@ async function syncKey(key, value) {
       const ref = doc(db, 'hotels', HOTEL_ID, key, id);
       const updatePayload = { ...data, updatedAt: serverTimestamp() };
       delete updatePayload.id;
+      if (key === 'kots') {
+        delete updatePayload.tableId;
+        delete updatePayload.date;
+        if (_activeRole !== 'admin') {
+          delete updatePayload.timestamp;
+        }
+      }
       ops.push({
         type: 'update',
         ref,

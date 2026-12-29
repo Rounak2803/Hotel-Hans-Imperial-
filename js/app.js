@@ -95,7 +95,7 @@ const app = {
         // Add badges for specific sections
         if (item.tab === 'kitchen') {
           const kots = window.DB.get('kots', []);
-          const activeCount = kots.filter(k => k.status === 'pending' || k.status === 'cooking').length;
+          const activeCount = kots.filter(k => k.status === 'pending' || k.status === 'cooking' || k.status === 'ready').length;
           if (activeCount > 0) {
             a.innerHTML += `<span class="nav-badge alert pulse">${activeCount}</span>`;
           }
@@ -679,7 +679,7 @@ const app = {
           }
         } else if (window.STATE.activeTab === 'kitchen') {
           const kots = window.DB.get('kots', []);
-          const activeKots = kots.filter(k => k.status === 'pending' || k.status === 'cooking');
+          const activeKots = kots.filter(k => k.status === 'pending' || k.status === 'cooking' || k.status === 'ready');
           if (activeKots.length > 0) {
             e.preventDefault();
             if (window.kitchenPage && typeof window.kitchenPage.cancelKOT === 'function') {
