@@ -112,8 +112,27 @@ export default async function handler(req, res) {
       const maxDocs = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 1000) : 500;
       const bills = await listDocuments(`hotels/${hotelId}/orders`, user.idToken, { maxDocs });
 
+      const parseTsSec = (ts) => {
+        const m = String(ts || '').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?$/i);
+        if (!m) return -1;
+        let h = parseInt(m[1], 10);
+        const min = parseInt(m[2], 10);
+        const sec = m[3] ? parseInt(m[3], 10) : 0;
+        const mer = m[4] ? m[4].toLowerCase() : '';
+        if (mer === 'pm' && h < 12) h += 12;
+        if (mer === 'am' && h === 12) h = 0;
+        return h * 3600 + min * 60 + sec;
+      };
       const filtered = dateParam ? bills.filter((b) => b.date === dateParam) : bills;
-      filtered.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+      filtered.sort((a, b) => {
+        const dateCmp = String(b.date || '').localeCompare(String(a.date || ''));
+        if (dateCmp !== 0) return dateCmp;
+        const secDiff = parseTsSec(b.timestamp) - parseTsSec(a.timestamp);
+        if (secDiff !== 0) return secDiff;
+        const createdCmp = String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+        if (createdCmp !== 0) return createdCmp;
+        return String(b.id || '').localeCompare(String(a.id || ''), undefined, { numeric: true });
+      });
 
       return sendJson(res, 200, {
         ok: true,

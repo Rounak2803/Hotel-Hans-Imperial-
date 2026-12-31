@@ -252,22 +252,35 @@ const parseOrderTimestampSeconds = (ts) => {
   return hours * 3600 + minutes * 60 + seconds;
 };
 
-const sortOrders = (orders) => {
+const sortOrders = (orders, descending = false) => {
   if (!Array.isArray(orders)) return [];
+  const dir = descending ? -1 : 1;
   return [...orders].sort((a, b) => {
     const dateA = String(a?.date || '');
     const dateB = String(b?.date || '');
-    if (dateA !== dateB) return dateA.localeCompare(dateB);
+    if (dateA !== dateB) {
+      if (!dateA) return 1;
+      if (!dateB) return -1;
+      return dateA.localeCompare(dateB) * dir;
+    }
 
     const timeA = parseOrderTimestampSeconds(a?.timestamp);
     const timeB = parseOrderTimestampSeconds(b?.timestamp);
-    if (timeA !== timeB) return timeA - timeB;
+    if (timeA !== timeB) {
+      if (timeA === Number.MAX_SAFE_INTEGER) return 1;
+      if (timeB === Number.MAX_SAFE_INTEGER) return -1;
+      return (timeA - timeB) * dir;
+    }
 
-    const msA = Number.isFinite(Number(a?.createdAtMs)) ? Number(a.createdAtMs) : Number.MAX_SAFE_INTEGER;
-    const msB = Number.isFinite(Number(b?.createdAtMs)) ? Number(b.createdAtMs) : Number.MAX_SAFE_INTEGER;
-    if (msA !== msB) return msA - msB;
+    const msA = Number.isFinite(Number(a?.createdAtMs)) ? Number(a.createdAtMs) : null;
+    const msB = Number.isFinite(Number(b?.createdAtMs)) ? Number(b.createdAtMs) : null;
+    if (msA !== msB) {
+      if (msA === null) return 1;
+      if (msB === null) return -1;
+      return (msA - msB) * dir;
+    }
 
-    return String(a?.id || '').localeCompare(String(b?.id || ''), undefined, { numeric: true });
+    return String(a?.id || '').localeCompare(String(b?.id || ''), undefined, { numeric: true }) * dir;
   });
 };
 

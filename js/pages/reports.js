@@ -600,9 +600,13 @@ const reportsPage = {
 
   showInvoicesModal: () => {
     const { label, orders: filteredOrders } = reportsPage.getFilteredOrders();
+    const sortedOrders = typeof window.sortOrders === 'function'
+      ? window.sortOrders(filteredOrders, true)
+      : [...filteredOrders].reverse();
+    const mode = window.STATE.reportFilterMode || 'daily';
 
     let tableRows = '';
-    if (filteredOrders.length === 0) {
+    if (sortedOrders.length === 0) {
       tableRows = `
         <tr>
           <td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 0.85rem;">
@@ -611,17 +615,18 @@ const reportsPage = {
         </tr>
       `;
     } else {
-      tableRows = filteredOrders.map(o => {
-        const tablesList = window.DB.get('tables', []);
-        const currentTable = tablesList.find(t => t.id === parseInt(o.tableId));
+      const tablesList = window.DB.get('tables', []);
+      tableRows = sortedOrders.map(o => {
+        const currentTable = tablesList.find(t => String(t.id) === String(o.tableId));
         const tblName = currentTable ? currentTable.number : `Table ${o.tableId}`;
         const waiterName = o.waiter || (tblName.toLowerCase() === 'counter' ? 'Counter' : 'Manager');
+        const displayTime = o.date && mode !== 'daily' ? `${o.date} · ${o.timestamp || '--'}` : (o.timestamp || '--');
         return `
           <tr style="border-bottom: 1px solid var(--border-light);">
             <td style="padding: 10px 4px; font-weight: 700;">#${o.id}</td>
             <td style="padding: 10px 4px;">${tblName}</td>
             <td style="padding: 10px 4px;">${waiterName}</td>
-            <td style="padding: 10px 4px; font-family: monospace;">${o.timestamp || '--'}</td>
+            <td style="padding: 10px 4px; font-family: monospace;">${displayTime}</td>
             <td style="padding: 10px 4px; text-align: right; font-family: monospace;">${window.utils.formatCurrency(o.subtotal)}</td>
             <td style="padding: 10px 4px; text-align: right; font-family: monospace; color: var(--text-secondary);">${window.utils.formatCurrency(o.tax)}</td>
             <td style="padding: 10px 4px; text-align: right; font-weight: 700; color: var(--success); font-family: monospace;">${window.utils.formatCurrency(o.total)}</td>
@@ -665,23 +670,27 @@ const reportsPage = {
 
   exportInvoicesToExcel: () => {
     const { label, orders: filteredOrders } = reportsPage.getFilteredOrders();
+    const sortedOrders = typeof window.sortOrders === 'function'
+      ? window.sortOrders(filteredOrders, true)
+      : [...filteredOrders].reverse();
     
-    if (filteredOrders.length === 0) {
+    if (sortedOrders.length === 0) {
       utils.showToast('No invoices to export.', 'warning');
       return;
     }
 
     // Build CSV Content
-    const headers = ['Bill ID', 'Table', 'Waiter', 'Time', 'Subtotal', 'Tax', 'Grand Total', 'Payment Mode'];
-    const rows = filteredOrders.map(o => {
-      const tablesList = window.DB.get('tables', []);
-      const currentTable = tablesList.find(t => t.id === parseInt(o.tableId));
+    const headers = ['Bill ID', 'Table', 'Waiter', 'Date', 'Time', 'Subtotal', 'Tax', 'Grand Total', 'Payment Mode'];
+    const tablesList = window.DB.get('tables', []);
+    const rows = sortedOrders.map(o => {
+      const currentTable = tablesList.find(t => String(t.id) === String(o.tableId));
       const tblName = currentTable ? currentTable.number : `Table ${o.tableId}`;
       const waiterName = o.waiter || (tblName.toLowerCase() === 'counter' ? 'Counter' : 'Manager');
       return [
         `#${o.id}`,
         tblName,
         waiterName,
+        o.date || '',
         o.timestamp || '',
         o.subtotal,
         o.tax,
